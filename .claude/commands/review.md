@@ -1,0 +1,1 @@
+Exécute `git diff` et relis les changements récents : vérifie le typage TypeScript, la validation des données, les bugs de fuseaux horaires et la simplicité du code. Propose uniquement les corrections nécessaires.

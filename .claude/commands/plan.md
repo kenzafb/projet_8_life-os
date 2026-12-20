@@ -1,0 +1,1 @@
+Analyse la demande et rédige uniquement un plan d'implémentation technique détaillé (fichiers à créer/modifier, logique, cas limites) sans écrire de code complet, afin que je puisse l'exécuter ensuite.
