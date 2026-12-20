@@ -89,3 +89,28 @@ function timeZoneOffsetMs(instant: Date, timeZone: string): number {
   const wallAsUtc = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute"), get("second"));
   return wallAsUtc - Math.floor(instant.getTime() / 1000) * 1000;
 }
+
+/** Vrai si `timeZone` est un identifiant IANA reconnu par le moteur JS (ex. `Europe/Paris`). */
+export function isValidTimeZone(timeZone: string): boolean {
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Date calendaire + heure murale (`YYYY-MM-DD`, `HH:MM`) d'un instant dans le fuseau donné. */
+export function utcToZoned(instant: Date, timeZone: string = APP_TIMEZONE): { date: string; time: string } {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).formatToParts(instant);
+  const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? "00";
+  return { date: `${get("year")}-${get("month")}-${get("day")}`, time: `${get("hour")}:${get("minute")}` };
+}

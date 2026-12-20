@@ -15,11 +15,14 @@ export const GET = withErrors(async (_request: Request, ctx: IdRouteContext) => 
   return Response.json(findBlock(await readId(ctx)));
 });
 
-/** PATCH /api/daily-blocks/:id — l'ordre start/end est revérifié sur l'objet fusionné. */
+/**
+ * PATCH /api/daily-blocks/:id — l'ordre start/end est revérifié sur l'objet fusionné.
+ * Sur un cours importé, date/horaires/titre/salle seront réécrits à la prochaine synchro.
+ */
 export const PATCH = withErrors(async (request: Request, ctx: IdRouteContext) => {
   const id = await readId(ctx);
   const patch = dailyBlockUpdateSchema.parse(await readJson(request));
-  const { id: _id, ...current } = findBlock(id);
+  const { id: _id, externalUid: _externalUid, ...current } = findBlock(id);
   const next = dailyBlockCreateSchema.parse({ ...current, ...patch });
   const updated = db.update(dailyBlocks).set(next).where(eq(dailyBlocks.id, id)).returning().get();
   return Response.json(updated);

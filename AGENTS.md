@@ -12,7 +12,7 @@ Application web personnelle ultra-claire, pensée pour être consultée sur tél
 ## Périmètre fonctionnel prioritaire (V1)
 1. **Synchronisation Hyperplanning (iCal `.ics`) :**
    - Paramètre pour enregistrer une URL Hyperplanning (flux `.ics`).
-   - Route API `/api/calendar/sync` qui récupère, parse le flux `.ics` et synchronise les cours dans `daily_blocks` (avec catégorie `course`, salle/lieu et identifiant externe pour éviter les doublons lors des resynchronisations).
+   - Route API `POST /api/hyperplanning/sync` qui récupère, parse le flux `.ics` et synchronise les cours dans `daily_blocks` (avec catégorie `course`, salle/lieu et identifiant externe pour éviter les doublons lors des resynchronisations).
 2. **Agenda unifié & Indicateur de réveil :**
    - Vue chronologique claire fusionnant cours Hyperplanning, rendez-vous perso et créneaux de révision.
    - Carte « Demain / Aujourd'hui » affichant l'heure du premier événement et calculant automatiquement l'heure de réveil conseillée (selon un délai de préparation configurable, ex. 1h30 avant).
@@ -32,5 +32,5 @@ Application web personnelle ultra-claire, pensée pour être consultée sur tél
 ## État d'avancement
 - [x] Initialisation Next.js 16 + SQLite (Drizzle)
 - [x] Schéma de base de données et seed de données de test
-- [ ] Sync Hyperplanning (.ics) + extension schéma si besoin (external_id, location, settings)
+- [x] Sync Hyperplanning (.ics) + extension schéma : table `settings`, colonnes `location` / `external_uid` / `reminder_minutes_before`, catégories `course` & `appointment`, routes `POST /api/hyperplanning/sync`, `GET|PATCH /api/settings`, `GET /api/today-brief`
 - [ ] Interface épurée mobile-first (Aujourd'hui/Demain + Réveil, Agenda, Devoirs, To-do & Rappels)

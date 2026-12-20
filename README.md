@@ -46,6 +46,15 @@ JSON en camelCase. Les erreurs ont la forme `{ "error": { "message", "details?" 
 | Sommeil | `/api/sleep-logs` | `/api/sleep-logs/:id` | `from`, `to` |
 | Blocs | `/api/daily-blocks` | `/api/daily-blocks/:id` | `date` |
 
+Blocs : `category` ∈ `course` · `appointment` · `study` · `task` · `rest` · `routine` ; champs facultatifs
+`location` et `reminderMinutesBefore` (1–1440). `externalUid` est en lecture seule (rempli par la synchro).
+
+| Route | Rôle |
+| --- | --- |
+| `GET` `PATCH /api/settings` | `hyperplanningUrl`, `prepMinutesBeforeFirstEvent` (défaut 90) ; `lastSyncAt` en lecture seule |
+| `POST /api/hyperplanning/sync` | Corps facultatif `{ "url"?, "save"? }`. Importe les cours à venir du flux `.ics` (upsert par UID, suppression des cours retirés/annulés ; passé et blocs manuels intacts). Journées entières et `RRULE` ignorées et listées dans `skipped`. |
+| `GET /api/today-brief` | Aujourd'hui + demain : `firstEvent` (catégories `course`/`appointment`/`study`/`task`), `wakeUp` (début − préparation), `blocks`, `assignmentsDue` ; plus `urgentAssignments` (non rendus, en retard ou < 72 h) et `upcomingReminders` (rappel < 24 h, bloc pas commencé) |
+
 `PATCH` accepte un sous-ensemble des champs ; l'objet fusionné est revalidé en entier.
 Supprimer une tâche ne supprime pas les blocs liés (`linkedTaskId` passe à `null`).
 
