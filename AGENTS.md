@@ -21,8 +21,8 @@ Application web personnelle tout-en-un : planification des journées, gestion de
 - Mettre à jour la section "État d'avancement" ci-dessous après chaque fonctionnalité majeure.
 
 ## État d'avancement
-- [ ] Initialisation Next.js + SQLite
-- [ ] Schéma de base de données et seed de données de test
+- [x] Initialisation Next.js + SQLite (Next.js 16, Drizzle + better-sqlite3, API CRUD validée par Zod)
+- [x] Schéma de base de données et seed de données de test
 - [ ] Vue Journée (blocs horaires)
 - [ ] Vue Tâches & Devoirs
 - [ ] Vue Journal de Sommeil + statistiques simples
