@@ -1,28 +1,36 @@
-# Règles du Projet : LifeOS (Mini-Notion Perso)
+# Règles du Projet : LifeOS (Agenda Étudiant & Cockpit Quotidien)
 
 ## Objectif
-Application web personnelle tout-en-un : planification des journées, gestion des tâches, suivi des devoirs/cours et journal de sommeil.
+Application web personnelle ultra-claire, pensée pour être consultée sur téléphone le soir (pour régler son réveil) et le matin au réveil. Zéro surcharge visuelle.
 
-## Stack Technique imposée
-- **Framework :** Next.js (App Router) + TypeScript
-- **Base de données :** SQLite locale (`better-sqlite3` ou Prisma avec SQLite) pour un stockage local rapide, portable et sans dépendance cloud
-- **UI / Style :** Tailwind CSS, design clair, sobre, moderne et accessible (pas de thème sombre néon)
-- **Validation :** Zod pour toutes les entrées API/formulaires
+## Stack Technique
+- **Framework :** Next.js 16 (App Router) + TypeScript
+- **Base de données :** SQLite locale (`better-sqlite3` + Drizzle ORM)
+- **UI / Style :** Tailwind CSS 4 — design éditorial clair, très aéré, haute lisibilité mobile & desktop (fond blanc cassé / pierre, accents doux, typographie nette, zéro thème sombre néon).
+- **Validation :** Zod 4
 
-## Modèle de données (4 tables clés)
-1. `tasks` : id, title, status (todo, doing, done), priority (low, medium, high), due_date, estimated_minutes, created_at
-2. `assignments` : id, course_name, title, description, deadline, status (pending, in_progress, submitted), grade_target
-3. `sleep_logs` : id, date, bedtime, wake_time, duration_minutes, quality_score (1-5), notes
-4. `daily_blocks` : id, date, start_time, end_time, title, category (study, task, rest, routine), linked_task_id, completed
+## Périmètre fonctionnel prioritaire (V1)
+1. **Synchronisation Hyperplanning (iCal `.ics`) :**
+   - Paramètre pour enregistrer une URL Hyperplanning (flux `.ics`).
+   - Route API `/api/calendar/sync` qui récupère, parse le flux `.ics` et synchronise les cours dans `daily_blocks` (avec catégorie `course`, salle/lieu et identifiant externe pour éviter les doublons lors des resynchronisations).
+2. **Agenda unifié & Indicateur de réveil :**
+   - Vue chronologique claire fusionnant cours Hyperplanning, rendez-vous perso et créneaux de révision.
+   - Carte « Demain / Aujourd'hui » affichant l'heure du premier événement et calculant automatiquement l'heure de réveil conseillée (selon un délai de préparation configurable, ex. 1h30 avant).
+3. **Devoirs reliés à l'agenda (`assignments`) :**
+   - Liste épurée des devoirs par matière et échéance, avec bouton « Planifier dans mon agenda » qui crée un `daily_block` lié.
+4. **To-do list légère (`tasks`) & Rappels :**
+   - Ajout rapide en 1 ligne.
+   - Système de rappels (notifications Web/PWA + bannière des prochains rappels à venir).
+5. **Sommeil (`sleep_logs`) :**
+   - Table conservée en base pour plus tard, **masquée de l'interface V1** pour garder l'app épurée.
 
-## Règles de développement
-- Toujours valider les schémas de données et les fuseaux horaires avant d'écrire l'UI.
-- Garder les composants simples, modulaires et typés strictement.
-- Mettre à jour la section "État d'avancement" ci-dessous après chaque fonctionnalité majeure.
+## Contraintes techniques existantes (à respecter strictement)
+- Timezone par défaut : `Europe/Paris` (`src/lib/time.ts`). Dates en `YYYY-MM-DD`, heures en `HH:MM`, deadlines en UTC.
+- Toujours appeler `connection()` dans les Server Components / routes GET lisant SQLite.
+- Mettre à jour l'avancement ci-dessous après chaque étape.
 
 ## État d'avancement
-- [x] Initialisation Next.js + SQLite (Next.js 16, Drizzle + better-sqlite3, API CRUD validée par Zod)
+- [x] Initialisation Next.js 16 + SQLite (Drizzle)
 - [x] Schéma de base de données et seed de données de test
-- [ ] Vue Journée (blocs horaires)
-- [ ] Vue Tâches & Devoirs
-- [ ] Vue Journal de Sommeil + statistiques simples
+- [ ] Sync Hyperplanning (.ics) + extension schéma si besoin (external_id, location, settings)
+- [ ] Interface épurée mobile-first (Aujourd'hui/Demain + Réveil, Agenda, Devoirs, To-do & Rappels)
