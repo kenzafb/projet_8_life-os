@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { AppShell } from "@/components/AppShell";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -14,7 +15,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "LifeOS",
-  description: "Planification, tâches, devoirs et sommeil — en local.",
+  description: "Agenda étudiant, heure de réveil, devoirs et rappels — en local.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -23,7 +24,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="fr"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col font-sans">{children}</body>
+      <body className="min-h-full bg-[#FAFAFA] text-[#18181B] font-sans selection:bg-stone-200/80">
+        <AppShell>{children}</AppShell>
+      </body>
     </html>
   );
 }

@@ -33,4 +33,4 @@ Application web personnelle ultra-claire, pensée pour être consultée sur tél
 - [x] Initialisation Next.js 16 + SQLite (Drizzle)
 - [x] Schéma de base de données et seed de données de test
 - [x] Sync Hyperplanning (.ics) + extension schéma : table `settings`, colonnes `location` / `external_uid` / `reminder_minutes_before`, catégories `course` & `appointment`, routes `POST /api/hyperplanning/sync`, `GET|PATCH /api/settings`, `GET /api/today-brief`
-- [ ] Interface épurée mobile-first (Aujourd'hui/Demain + Réveil, Agenda, Devoirs, To-do & Rappels)
+- [x] Interface épurée mobile-first (Aujourd'hui/Demain + Réveil, Agenda, Devoirs, To-do & Rappels)
