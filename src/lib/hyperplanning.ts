@@ -1,5 +1,7 @@
 /**
- * Synchronisation d'un flux iCal Hyperplanning vers `daily_blocks` (catégorie `course`).
+ * Synchronisation Hyperplanning vers `daily_blocks` (catégorie `course`).
+ * Deux sources : flux iCal (`syncHyperplanning`) ou scraping de l'espace invités
+ * (`src/lib/hyperplanning-scraper.ts`) ; toutes deux passent par `commitCourseSync`.
  *
  * - Seuls les événements à venir (date locale >= aujourd'hui) sont écrits.
  * - Upsert par `external_uid` : les champs issus du flux (date, horaires, titre, salle)
@@ -8,7 +10,7 @@
  * - Les cours à venir déjà importés qui ont disparu du flux (ou sont annulés) sont supprimés.
  *   Les blocs passés et les blocs saisis à la main ne sont jamais touchés.
  */
-import { and, eq, gte, isNotNull } from "drizzle-orm";
+import { and, eq, gte, isNotNull, lte } from "drizzle-orm";
 import { dailyBlocks, db } from "@/db";
 import { HttpError } from "@/lib/api";
 import { IcsFormatError, parseIcs, type IcsEvent } from "@/lib/ics";
@@ -17,7 +19,7 @@ import { APP_TIMEZONE, timeToMinutes, todayInTimeZone, utcToZoned } from "@/lib/
 
 const FETCH_TIMEOUT_MS = 20_000;
 const MAX_FEED_BYTES = 10 * 1024 * 1024;
-const MAX_REPORTED_SKIPS = 50;
+export const MAX_REPORTED_SKIPS = 50;
 
 export type SkippedEvent = { uid: string | null; summary: string; reason: string };
 
@@ -33,7 +35,7 @@ export type SyncReport = {
   lastSyncAt: string;
 };
 
-type CourseBlock = {
+export type CourseBlock = {
   externalUid: string;
   date: string;
   startTime: string;
@@ -129,6 +131,48 @@ export async function syncHyperplanning(url: string, now: Date = new Date()): Pr
     incoming.set(uid, block);
   });
 
+  return commitCourseSync({
+    incoming,
+    itemsRead: parsed.events.length,
+    skipped,
+    skippedCount,
+    from: today,
+    emptySourceMessage: "Flux Hyperplanning vide : synchronisation annulée par sécurité",
+    now,
+  });
+}
+
+export type CommitCourseSyncInput = {
+  /** Cours à venir, indexés par `externalUid`. */
+  incoming: Map<string, CourseBlock>;
+  /** Nombre d'éléments lus dans la source (passés compris) : 0 déclenche le garde-fou. */
+  itemsRead: number;
+  skipped: SkippedEvent[];
+  skippedCount: number;
+  /** Première date (incluse) couverte par la source, en général aujourd'hui. */
+  from: string;
+  /** Dernière date (incluse) couverte par la source ; absente = sans limite. */
+  until?: string;
+  emptySourceMessage: string;
+  now: Date;
+};
+
+/**
+ * Écrit le résultat d'une synchro en une transaction : upsert par `external_uid`
+ * (date, horaires, titre, salle), suppression des cours importés de la fenêtre
+ * [from, until] absents de la source. `completed`, `reminderMinutesBefore`,
+ * `linkedTaskId` et les blocs manuels ne sont jamais modifiés.
+ */
+export function commitCourseSync({
+  incoming,
+  itemsRead,
+  skipped,
+  skippedCount,
+  from,
+  until,
+  emptySourceMessage,
+  now,
+}: CommitCourseSyncInput): SyncReport {
   const lastSyncAt = now.toISOString();
   let created = 0;
   let updated = 0;
@@ -139,12 +183,18 @@ export async function syncHyperplanning(url: string, now: Date = new Date()): Pr
     const existing = tx
       .select()
       .from(dailyBlocks)
-      .where(and(isNotNull(dailyBlocks.externalUid), gte(dailyBlocks.date, today)))
+      .where(
+        and(
+          isNotNull(dailyBlocks.externalUid),
+          gte(dailyBlocks.date, from),
+          until ? lte(dailyBlocks.date, until) : undefined,
+        ),
+      )
       .all();
-    // Un flux vide alors que des cours sont importés ressemble à un incident côté Hyperplanning :
+    // Une source vide alors que des cours sont importés ressemble à un incident côté Hyperplanning :
     // on n'écrit rien plutôt que de supprimer tous les cours (et les rappels réglés dessus).
-    if (parsed.events.length === 0 && existing.length > 0) {
-      throw new HttpError(502, "Flux Hyperplanning vide : synchronisation annulée par sécurité");
+    if (itemsRead === 0 && existing.length > 0) {
+      throw new HttpError(502, emptySourceMessage);
     }
     const existingByUid = new Map(existing.map((b) => [b.externalUid as string, b]));
 
@@ -193,7 +243,7 @@ export async function syncHyperplanning(url: string, now: Date = new Date()): Pr
   setSettings({ last_sync_at: lastSyncAt });
 
   return {
-    eventsInFeed: parsed.events.length,
+    eventsInFeed: itemsRead,
     upcoming: incoming.size,
     created,
     updated,

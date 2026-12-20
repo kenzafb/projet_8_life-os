@@ -12,7 +12,8 @@
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsx scripts/seed.ts",
     "db:reset": "rm -f data/lifeos.db data/lifeos.db-* && npm run db:migrate && npm run db:seed",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "hp:sync": "tsx scripts/hp-sync.ts"
   },
   "dependencies": {
     "better-sqlite3": "^13.2.0",
@@ -31,6 +32,7 @@
     "drizzle-kit": "^0.31.11",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
+    "playwright": "^1.66.1",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.16",
     "typescript": "^5"

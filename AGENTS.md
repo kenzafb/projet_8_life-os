@@ -34,3 +34,4 @@ Application web personnelle ultra-claire, pensée pour être consultée sur tél
 - [x] Schéma de base de données et seed de données de test
 - [x] Sync Hyperplanning (.ics) + extension schéma : table `settings`, colonnes `location` / `external_uid` / `reminder_minutes_before`, catégories `course` & `appointment`, routes `POST /api/hyperplanning/sync`, `GET|PATCH /api/settings`, `GET /api/today-brief`
 - [x] Interface épurée mobile-first (Aujourd'hui/Demain + Réveil, Agenda, Devoirs, To-do & Rappels)
+- [x] Sync Hyperplanning par scraping de l'espace invités (Playwright, `src/lib/hyperplanning-scraper.ts`) : réglages `hp_sync_mode` / `hp_invite_url` / `hp_formation` / `hp_group`, `POST /api/hyperplanning/sync` avec `mode`, script `npm run hp:sync`, choix de la source dans `/reglages`

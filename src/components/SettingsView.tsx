@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
 import type { TodayBrief } from "@/lib/brief";
-import { api, ApiClientError, type ApiSettings } from "@/lib/api-client";
+import { api, ApiClientError, type ApiSettings, type SyncMode } from "@/lib/api-client";
 import {
   DEFAULT_TIMEZONE,
   formatDuration,
@@ -51,6 +51,16 @@ export function SettingsView() {
   const [syncSuccess, setSyncSuccess] = useState<string | null>(null);
   const [clearingUrl, setClearingUrl] = useState(false);
   const [showSkipped, setShowSkipped] = useState(true);
+
+  // Source de synchro et champs du scraping : `null` = valeur enregistrée (pas encore modifiée).
+  const [modeOverride, setModeOverride] = useState<SyncMode | null>(null);
+  const [formationInput, setFormationInput] = useState<string | null>(null);
+  const [groupInput, setGroupInput] = useState<string | null>(null);
+  const [inviteUrlInput, setInviteUrlInput] = useState<string | null>(null);
+  const syncMode: SyncMode = modeOverride ?? settings?.syncMode ?? "ics";
+  const formation = formationInput ?? settings?.hpFormation ?? "";
+  const group = groupInput ?? settings?.hpGroup ?? "";
+  const inviteUrl = inviteUrlInput ?? settings?.hpInviteUrl ?? "";
 
   const [lastSync, setLastSync] = useLastSyncReport();
 
@@ -119,21 +129,38 @@ export function SettingsView() {
     setSyncSuccess(null);
 
     const trimmed = urlInput.trim();
-    if (!trimmed && !settings?.hyperplanningUrl) {
+    if (syncMode === "ics" && !trimmed && !settings?.hyperplanningUrl) {
       setSyncError("Collez votre URL Hyperplanning (.ics ou webcal://).");
+      return;
+    }
+    if (syncMode === "scrape" && (!formation.trim() || !group.trim())) {
+      setSyncError("Renseignez la formation et le groupe tels qu'affichés sur Hyperplanning.");
       return;
     }
 
     setSyncing(true);
     try {
-      const report = trimmed
-        ? await api.syncHyperplanning({ url: trimmed, save: true })
-        : await api.syncHyperplanning({});
+      // `save: true` enregistre aussi le mode choisi, utilisé ensuite par `npm run hp:sync`.
+      const report =
+        syncMode === "scrape"
+          ? await api.syncHyperplanning({
+              mode: "scrape",
+              formation: formation.trim(),
+              group: group.trim(),
+              ...(inviteUrl.trim() ? { inviteUrl: inviteUrl.trim() } : {}),
+              save: true,
+            })
+          : await api.syncHyperplanning({ mode: "ics", ...(trimmed ? { url: trimmed } : {}), save: true });
 
       setLastSync(report);
       // Efface le champ après enregistrement pour ne pas laisser le jeton à l'écran.
       if (trimmed) setUrlInput("");
       setShowUrl(false);
+      // Les valeurs enregistrées font foi désormais.
+      setModeOverride(null);
+      setFormationInput(null);
+      setGroupInput(null);
+      setInviteUrlInput(null);
 
       const [nextSettings, nextBrief] = await Promise.all([
         api.getSettings(),
@@ -280,7 +307,7 @@ export function SettingsView() {
                   Synchronisation Hyperplanning
                 </h2>
                 <p className="mt-0.5 text-xs text-zinc-500">
-                  Importe automatiquement vos cours à venir depuis un flux iCal (<code className="font-mono text-[11px]">.ics</code> / <code className="font-mono text-[11px]">webcal://</code>).
+                  Importe vos cours à venir depuis un flux iCal ou, à défaut, depuis l&apos;espace invités.
                 </p>
               </div>
               {settings.lastSyncAt && (
@@ -291,60 +318,154 @@ export function SettingsView() {
             </div>
 
             <form onSubmit={handleSync} className="space-y-4 p-5">
-              {maskedUrl && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-stone-200/80 bg-stone-50/70 px-3.5 py-2.5 text-xs">
-                  <div className="min-w-0">
-                    <span className="text-stone-500">Flux enregistré : </span>
-                    <span className="font-mono text-stone-800 break-all">{maskedUrl}</span>
-                    <span className="ml-2 text-[11px] text-stone-400">(jeton masqué)</span>
+              <div
+                role="radiogroup"
+                aria-label="Source des cours"
+                className="grid grid-cols-2 gap-1 rounded-xl border border-zinc-200 bg-zinc-50 p-1"
+              >
+                {(
+                  [
+                    { value: "ics", label: "Flux .ics", hint: "URL iCal privée" },
+                    { value: "scrape", label: "Espace invités", hint: "Formation + groupe" },
+                  ] as const
+                ).map((option) => {
+                  const active = syncMode === option.value;
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => {
+                        setModeOverride(option.value);
+                        setSyncError(null);
+                        setSyncSuccess(null);
+                      }}
+                      className={`rounded-lg px-3 py-2 text-left transition-colors ${
+                        active ? "bg-white shadow-sm ring-1 ring-zinc-200" : "text-zinc-500 hover:text-zinc-800"
+                      }`}
+                    >
+                      <span className={`block text-xs font-medium ${active ? "text-zinc-900" : ""}`}>
+                        {option.label}
+                      </span>
+                      <span className="block text-[11px] text-zinc-400">{option.hint}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {syncMode === "ics" ? (
+                <>
+                  {maskedUrl && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-stone-200/80 bg-stone-50/70 px-3.5 py-2.5 text-xs">
+                      <div className="min-w-0">
+                        <span className="text-stone-500">Flux enregistré : </span>
+                        <span className="font-mono text-stone-800 break-all">{maskedUrl}</span>
+                        <span className="ml-2 text-[11px] text-stone-400">(jeton masqué)</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleClearUrl}
+                        disabled={clearingUrl || syncing}
+                        className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+                      >
+                        <TrashIcon size={12} />
+                        Effacer
+                      </button>
+                    </div>
+                  )}
+
+                  <div>
+                    <label htmlFor="hp-url" className="block text-xs font-medium text-zinc-600">
+                      {maskedUrl
+                        ? "Remplacer l'URL Hyperplanning (facultatif)"
+                        : "URL du flux Hyperplanning (.ics)"}
+                    </label>
+                    <div className="relative mt-1.5">
+                      <input
+                        id="hp-url"
+                        type={showUrl ? "text" : "password"}
+                        value={urlInput}
+                        onChange={(e) => setUrlInput(e.target.value)}
+                        placeholder={
+                          maskedUrl
+                            ? "Coller une nouvelle URL pour remplacer le flux actuel"
+                            : "https://…/ics ou webcal://…"
+                        }
+                        autoComplete="off"
+                        spellCheck={false}
+                        className="w-full rounded-xl border border-zinc-200 bg-white py-2.5 pl-3.5 pr-11 font-mono text-xs text-zinc-900 placeholder:font-sans placeholder:text-zinc-400 focus:border-zinc-400 focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowUrl((prev) => !prev)}
+                        className="absolute inset-y-0 right-1.5 my-auto flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
+                        aria-label={showUrl ? "Masquer l'URL" : "Afficher l'URL"}
+                      >
+                        {showUrl ? <EyeOffIcon size={15} /> : <EyeIcon size={15} />}
+                      </button>
+                    </div>
+                    <p className="mt-1.5 text-[11px] text-zinc-400">
+                      Le jeton privé de votre flux reste stocké localement en SQLite et n&apos;est jamais
+                      réaffiché en clair ni journalisé.
+                    </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={handleClearUrl}
-                    disabled={clearingUrl || syncing}
-                    className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-rose-600 hover:bg-rose-50 disabled:opacity-50"
-                  >
-                    <TrashIcon size={12} />
-                    Effacer
-                  </button>
+                </>
+              ) : (
+                <div className="space-y-3">
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="hp-formation" className="block text-xs font-medium text-zinc-600">
+                        Formation
+                      </label>
+                      <input
+                        id="hp-formation"
+                        type="text"
+                        value={formation}
+                        onChange={(e) => setFormationInput(e.target.value)}
+                        placeholder="BUT2 INFORMATIQUE pa. RACDV"
+                        autoComplete="off"
+                        spellCheck={false}
+                        className="mt-1.5 w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-400 focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="hp-group" className="block text-xs font-medium text-zinc-600">
+                        Groupe
+                      </label>
+                      <input
+                        id="hp-group"
+                        type="text"
+                        value={group}
+                        onChange={(e) => setGroupInput(e.target.value)}
+                        placeholder="Dennis"
+                        autoComplete="off"
+                        spellCheck={false}
+                        className="mt-1.5 w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-400 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label htmlFor="hp-invite-url" className="block text-xs font-medium text-zinc-600">
+                      Adresse de l&apos;espace invités
+                    </label>
+                    <input
+                      id="hp-invite-url"
+                      type="url"
+                      value={inviteUrl}
+                      onChange={(e) => setInviteUrlInput(e.target.value)}
+                      autoComplete="off"
+                      spellCheck={false}
+                      className="mt-1.5 w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 font-mono text-xs text-zinc-900 focus:border-zinc-400 focus:outline-none"
+                    />
+                  </div>
+                  <p className="text-[11px] leading-relaxed text-zinc-400">
+                    Les noms doivent être écrits exactement comme sur Hyperplanning. Un navigateur local lit la
+                    semaine en cours et les deux suivantes (environ 10 à 30 s). Pour une synchro automatique,
+                    planifiez <code className="font-mono">npm run hp:sync</code> (cron ou timer systemd).
+                  </p>
                 </div>
               )}
-
-              <div>
-                <label htmlFor="hp-url" className="block text-xs font-medium text-zinc-600">
-                  {maskedUrl
-                    ? "Remplacer l'URL Hyperplanning (facultatif)"
-                    : "URL du flux Hyperplanning (.ics)"}
-                </label>
-                <div className="relative mt-1.5">
-                  <input
-                    id="hp-url"
-                    type={showUrl ? "text" : "password"}
-                    value={urlInput}
-                    onChange={(e) => setUrlInput(e.target.value)}
-                    placeholder={
-                      maskedUrl
-                        ? "Coller une nouvelle URL pour remplacer le flux actuel"
-                        : "https://…/ics ou webcal://…"
-                    }
-                    autoComplete="off"
-                    spellCheck={false}
-                    className="w-full rounded-xl border border-zinc-200 bg-white py-2.5 pl-3.5 pr-11 font-mono text-xs text-zinc-900 placeholder:font-sans placeholder:text-zinc-400 focus:border-zinc-400 focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowUrl((prev) => !prev)}
-                    className="absolute inset-y-0 right-1.5 my-auto flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
-                    aria-label={showUrl ? "Masquer l'URL" : "Afficher l'URL"}
-                  >
-                    {showUrl ? <EyeOffIcon size={15} /> : <EyeIcon size={15} />}
-                  </button>
-                </div>
-                <p className="mt-1.5 text-[11px] text-zinc-400">
-                  Le jeton privé de votre flux reste stocké localement en SQLite et n&apos;est jamais
-                  réaffiché en clair ni journalisé.
-                </p>
-              </div>
 
               {syncError && (
                 <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700">
@@ -368,10 +489,14 @@ export function SettingsView() {
                 >
                   <RefreshCwIcon size={15} className={syncing ? "animate-spin" : ""} />
                   {syncing
-                    ? "Synchronisation…"
-                    : urlInput.trim() || !maskedUrl
+                    ? syncMode === "scrape"
+                      ? "Lecture d'Hyperplanning…"
+                      : "Synchronisation…"
+                    : syncMode === "scrape"
                       ? "Enregistrer & synchroniser"
-                      : "Synchroniser maintenant"}
+                      : urlInput.trim() || !maskedUrl
+                        ? "Enregistrer & synchroniser"
+                        : "Synchroniser maintenant"}
                 </button>
                 {lastSync && (
                   <Link
@@ -391,7 +516,7 @@ export function SettingsView() {
                       Dernier résumé
                     </h3>
                     <span className="text-[11px] text-zinc-400 tabular-nums">
-                      {formatInstant(lastSync.lastSyncAt, timeZone)} · {lastSync.eventsInFeed} dans le flux
+                      {formatInstant(lastSync.lastSyncAt, timeZone)} · {lastSync.eventsInFeed} lus à la source
                     </span>
                   </div>
 

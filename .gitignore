@@ -43,3 +43,6 @@ next-env.d.ts
 # base SQLite locale
 /data/*.db
 /data/*.db-*
+
+# Playwright MCP (captures de pages)
+/.playwright-mcp/

@@ -6,13 +6,20 @@ import type { Assignment, DailyBlock, Task } from "@/db/schema";
 import type { TodayBrief } from "@/lib/brief";
 import type { SyncReport } from "@/lib/hyperplanning";
 
+export type SyncMode = "ics" | "scrape";
+
 export type ApiSettings = {
   hyperplanningUrl: string | null;
+  syncMode: SyncMode;
+  hpInviteUrl: string;
+  hpFormation: string | null;
+  hpGroup: string | null;
   prepMinutesBeforeFirstEvent: number;
   lastSyncAt: string | null;
 };
 
 export type SyncApiResponse = SyncReport & {
+  mode: SyncMode;
   source: "body" | "settings";
 };
 
@@ -64,13 +71,27 @@ export const api = {
   getTodayBrief: () => request<TodayBrief>("/api/today-brief"),
 
   getSettings: () => request<ApiSettings>("/api/settings"),
-  patchSettings: (body: { hyperplanningUrl?: string | null; prepMinutesBeforeFirstEvent?: number }) =>
+  patchSettings: (body: {
+    hyperplanningUrl?: string | null;
+    syncMode?: SyncMode;
+    hpInviteUrl?: string | null;
+    hpFormation?: string | null;
+    hpGroup?: string | null;
+    prepMinutesBeforeFirstEvent?: number;
+  }) =>
     request<ApiSettings>("/api/settings", {
       method: "PATCH",
       body: JSON.stringify(body),
     }),
 
-  syncHyperplanning: (body?: { url?: string; save?: boolean }) =>
+  syncHyperplanning: (body?: {
+    mode?: SyncMode;
+    url?: string;
+    inviteUrl?: string;
+    formation?: string;
+    group?: string;
+    save?: boolean;
+  }) =>
     request<SyncApiResponse>("/api/hyperplanning/sync", {
       method: "POST",
       body: body ? JSON.stringify(body) : JSON.stringify({}),

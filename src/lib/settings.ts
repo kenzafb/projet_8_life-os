@@ -14,8 +14,24 @@ export const icsUrl = z
   .transform((value) => value.replace(/^webcals?:\/\//i, "https://"))
   .pipe(z.url({ protocol: /^https?$/, message: "URL http(s) ou webcal attendue" }));
 
+/** URL de page web http(s). */
+export const httpUrl = z.string().trim().pipe(z.url({ protocol: /^https?$/, message: "URL http(s) attendue" }));
+
+/** Libellé Hyperplanning (formation, groupe) tel qu'affiché sur le site. */
+export const hpLabel = z.string().trim().min(1, "Champ requis").max(200);
+
+/** `ics` : flux iCal ; `scrape` : lecture de l'espace invités Hyperplanning via Playwright. */
+export const SYNC_MODES = ["ics", "scrape"] as const;
+export type SyncMode = (typeof SYNC_MODES)[number];
+
+export const DEFAULT_HP_INVITE_URL = "https://hyperplanning.univ-paris13.fr/2026-2027/invite";
+
 const SETTING_DEFINITIONS = {
   hyperplanning_url: { schema: icsUrl.nullable(), default: null },
+  hp_sync_mode: { schema: z.enum(SYNC_MODES), default: "ics" },
+  hp_invite_url: { schema: httpUrl, default: DEFAULT_HP_INVITE_URL },
+  hp_formation: { schema: hpLabel.nullable(), default: null },
+  hp_group: { schema: hpLabel.nullable(), default: null },
   prep_minutes_before_first_event: { schema: z.coerce.number().int().min(0).max(360), default: 90 },
   last_sync_at: { schema: z.iso.datetime().nullable(), default: null },
 } as const;
@@ -69,6 +85,10 @@ export function setSettings(values: Partial<AppSettings>): AppSettings {
 export function toApiSettings(s: AppSettings) {
   return {
     hyperplanningUrl: s.hyperplanning_url,
+    syncMode: s.hp_sync_mode,
+    hpInviteUrl: s.hp_invite_url,
+    hpFormation: s.hp_formation,
+    hpGroup: s.hp_group,
     prepMinutesBeforeFirstEvent: s.prep_minutes_before_first_event,
     lastSyncAt: s.last_sync_at,
   };
@@ -77,11 +97,20 @@ export function toApiSettings(s: AppSettings) {
 export const settingsUpdateSchema = z
   .object({
     hyperplanningUrl: SETTING_DEFINITIONS.hyperplanning_url.schema,
+    syncMode: SETTING_DEFINITIONS.hp_sync_mode.schema,
+    /** `null` rétablit l'URL invité par défaut. */
+    hpInviteUrl: httpUrl.nullable(),
+    hpFormation: SETTING_DEFINITIONS.hp_formation.schema,
+    hpGroup: SETTING_DEFINITIONS.hp_group.schema,
     prepMinutesBeforeFirstEvent: z.number().int().min(0).max(360),
   })
   .partial()
   .strict()
   .transform((v) => ({
     hyperplanning_url: v.hyperplanningUrl,
+    hp_sync_mode: v.syncMode,
+    hp_invite_url: v.hpInviteUrl === null ? DEFAULT_HP_INVITE_URL : v.hpInviteUrl,
+    hp_formation: v.hpFormation,
+    hp_group: v.hpGroup,
     prep_minutes_before_first_event: v.prepMinutesBeforeFirstEvent,
   }));
