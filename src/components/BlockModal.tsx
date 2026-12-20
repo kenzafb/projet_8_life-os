@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { DailyBlock, Task } from "@/db/schema";
 import { api, ApiClientError } from "@/lib/api-client";
-import { BLOCK_CATEGORY_META, BLOCK_CATEGORY_VALUES, timeToMinutes } from "@/lib/format";
+import { BLOCK_CATEGORY_META, BLOCK_CATEGORY_VALUES, DEFAULT_TIMEZONE, timeToMinutes, todayCalendar } from "@/lib/format";
 import { InfoIcon, TrashIcon, XIcon } from "@/components/icons";
 
 const REMINDER_PRESETS = [
@@ -54,7 +54,7 @@ function BlockModalContent({
   const isEditing = Boolean(block);
 
   const [title, setTitle] = useState(block?.title ?? initialTitle);
-  const [date, setDate] = useState(block?.date ?? initialDate ?? new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(block?.date ?? initialDate ?? todayCalendar(DEFAULT_TIMEZONE));
   const [startTime, setStartTime] = useState(block?.startTime ?? initialStartTime);
   const [endTime, setEndTime] = useState(block?.endTime ?? initialEndTime);
   const [category, setCategory] = useState<DailyBlock["category"]>(block?.category ?? initialCategory);

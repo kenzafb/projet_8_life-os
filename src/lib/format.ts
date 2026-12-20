@@ -2,6 +2,12 @@
  * Utilitaires de formatage et métadonnées UI (libellés, couleurs douces, dates FR).
  */
 import type { Assignment, DailyBlock, Task } from "@/db/schema";
+import { addDays, minutesToTime, timeToMinutes, todayInTimeZone } from "@/lib/time";
+
+// Helpers de temps : source unique dans src/lib/time.ts (module pur, utilisable côté client).
+export { minutesToTime, timeToMinutes };
+export const addDaysCalendar = addDays;
+export const todayCalendar = todayInTimeZone;
 
 export const DEFAULT_TIMEZONE = "Europe/Paris";
 
@@ -133,18 +139,6 @@ export const ASSIGNMENT_STATUS_META: Record<
   },
 };
 
-export function timeToMinutes(time: string): number {
-  const [h, m] = time.split(":").map(Number);
-  return h * 60 + m;
-}
-
-export function minutesToTime(minutes: number): string {
-  const normalized = ((minutes % 1440) + 1440) % 1440;
-  const h = Math.floor(normalized / 60);
-  const m = normalized % 60;
-  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
-}
-
 export function formatDuration(minutes: number): string {
   if (minutes < 60) return `${minutes} min`;
   const h = Math.floor(minutes / 60);
@@ -154,21 +148,6 @@ export function formatDuration(minutes: number): string {
 
 export function blockDurationMinutes(block: Pick<DailyBlock, "startTime" | "endTime">): number {
   return Math.max(0, timeToMinutes(block.endTime) - timeToMinutes(block.startTime));
-}
-
-export function addDaysCalendar(date: string, days: number): string {
-  const d = new Date(`${date}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-}
-
-export function todayCalendar(timeZone: string = DEFAULT_TIMEZONE, now: Date = new Date()): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(now);
 }
 
 /** Retourne les 7 dates `YYYY-MM-DD` (lundi → dimanche) de la semaine contenant `date`. */
@@ -280,14 +259,6 @@ export function formatCountdown(iso: string, nowMs: number = Date.now()): string
     text = `${days} j`;
   }
   return overdue ? `en retard · ${text}` : `dans ${text}`;
-}
-
-/** Convertit une date locale `YYYY-MM-DD` + `HH:MM` en ISO UTC avec offset navigateur. */
-export function localDateTimeToIso(date: string, time: string): string {
-  const [y, m, d] = date.split("-").map(Number);
-  const [hh, mm] = time.split(":").map(Number);
-  const local = new Date(y, m - 1, d, hh, mm, 0, 0);
-  return local.toISOString();
 }
 
 /** Masque les paramètres / jetons sensibles d'une URL Hyperplanning pour l'affichage. */

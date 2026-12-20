@@ -141,6 +141,11 @@ export async function syncHyperplanning(url: string, now: Date = new Date()): Pr
       .from(dailyBlocks)
       .where(and(isNotNull(dailyBlocks.externalUid), gte(dailyBlocks.date, today)))
       .all();
+    // Un flux vide alors que des cours sont importés ressemble à un incident côté Hyperplanning :
+    // on n'écrit rien plutôt que de supprimer tous les cours (et les rappels réglés dessus).
+    if (parsed.events.length === 0 && existing.length > 0) {
+      throw new HttpError(502, "Flux Hyperplanning vide : synchronisation annulée par sécurité");
+    }
     const existingByUid = new Map(existing.map((b) => [b.externalUid as string, b]));
 
     for (const block of incoming.values()) {

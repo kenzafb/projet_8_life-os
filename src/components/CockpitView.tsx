@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { DailyBlock, Task } from "@/db/schema";
 import type { DayBrief, TodayBrief } from "@/lib/brief";
 import { api, ApiClientError } from "@/lib/api-client";
@@ -32,6 +32,17 @@ import { BlockModal } from "@/components/BlockModal";
 
 const PREP_PRESETS = [30, 45, 60, 75, 90, 120] as const;
 
+/** Le soir (à partir de 17 h) ou s'il n'y a plus rien aujourd'hui, on met en avant le réveil de demain. */
+function preferredWakeTab(brief: TodayBrief): "today" | "tomorrow" {
+  const currentHour = Number(
+    new Intl.DateTimeFormat("fr-FR", { timeZone: brief.timeZone, hour: "numeric", hourCycle: "h23" }).format(
+      new Date(brief.generatedAt),
+    ),
+  );
+  const nothingLeftToday = !brief.today.firstEvent && Boolean(brief.tomorrow.firstEvent);
+  return currentHour >= 17 || nothingLeftToday ? "tomorrow" : "today";
+}
+
 export function CockpitView() {
   const [brief, setBrief] = useState<TodayBrief | null>(null);
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -40,7 +51,7 @@ export function CockpitView() {
   const [error, setError] = useState<string | null>(null);
 
   const [wakeTab, setWakeTab] = useState<"today" | "tomorrow">("today");
-  const [initializedTab, setInitializedTab] = useState(false);
+  const tabInitialized = useRef(false);
   const [savingPrep, setSavingPrep] = useState(false);
   const [prepError, setPrepError] = useState<string | null>(null);
 
@@ -50,67 +61,51 @@ export function CockpitView() {
   const [modalInitialDate, setModalInitialDate] = useState<string | undefined>(undefined);
   const [busyBlockIds, setBusyBlockIds] = useState<Set<number>>(new Set());
 
-  const loadData = useCallback(async (isRefresh = false) => {
-    if (isRefresh) setRefreshing(true);
-    try {
-      const [briefData, tasksData] = await Promise.all([api.getTodayBrief(), api.getTasks()]);
-      setError(null);
-      setBrief(briefData);
-      setTasks(tasksData);
-
-      if (!initializedTab) {
-        // Le soir (à partir de 17 h) ou si plus d'événement aujourd'hui, met en avant le réveil de demain.
-        const currentHour = Number(
-          new Intl.DateTimeFormat("fr-FR", {
-            timeZone: briefData.timeZone,
-            hour: "numeric",
-            hourCycle: "h23",
-          }).format(new Date(briefData.generatedAt)),
-        );
-        const preferTomorrow =
-          currentHour >= 17 || (!briefData.today.firstEvent && Boolean(briefData.tomorrow.firstEvent));
-        setWakeTab(preferTomorrow ? "tomorrow" : "today");
-        setInitializedTab(true);
-      }
-    } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : "Impossible de charger le cockpit.");
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
+  const applyData = useCallback((briefData: TodayBrief, tasksData: Task[]) => {
+    setError(null);
+    setBrief(briefData);
+    setTasks(tasksData);
+    // L'onglet réveil n'est choisi automatiquement qu'au premier chargement réussi.
+    if (!tabInitialized.current) {
+      tabInitialized.current = true;
+      setWakeTab(preferredWakeTab(briefData));
     }
-  }, [initializedTab]);
+  }, []);
+
+  /**
+   * Charge le brief et les tâches. `isActive` évite d'écrire dans l'état après démontage.
+   * Chaîne `.then()` : les setState restent dans des callbacks (appelable depuis un effet).
+   */
+  const loadData = useCallback(
+    (isActive: () => boolean = () => true) =>
+      Promise.all([api.getTodayBrief(), api.getTasks()])
+        .then(([briefData, tasksData]) => {
+          if (isActive()) applyData(briefData, tasksData);
+        })
+        .catch((err: unknown) => {
+          if (isActive()) setError(err instanceof ApiClientError ? err.message : "Impossible de charger le cockpit.");
+        })
+        .finally(() => {
+          if (isActive()) {
+            setLoading(false);
+            setRefreshing(false);
+          }
+        }),
+    [applyData],
+  );
 
   useEffect(() => {
     let active = true;
-    Promise.all([api.getTodayBrief(), api.getTasks()])
-      .then(([briefData, tasksData]) => {
-        if (!active) return;
-        setError(null);
-        setBrief(briefData);
-        setTasks(tasksData);
-        const currentHour = Number(
-          new Intl.DateTimeFormat("fr-FR", {
-            timeZone: briefData.timeZone,
-            hour: "numeric",
-            hourCycle: "h23",
-          }).format(new Date(briefData.generatedAt)),
-        );
-        const preferTomorrow =
-          currentHour >= 17 || (!briefData.today.firstEvent && Boolean(briefData.tomorrow.firstEvent));
-        setWakeTab(preferTomorrow ? "tomorrow" : "today");
-        setInitializedTab(true);
-      })
-      .catch((err) => {
-        if (!active) return;
-        setError(err instanceof ApiClientError ? err.message : "Impossible de charger le cockpit.");
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+    void loadData(() => active);
     return () => {
       active = false;
     };
-  }, []);
+  }, [loadData]);
+
+  const refresh = () => {
+    setRefreshing(true);
+    void loadData();
+  };
 
   const handlePrepChange = async (nextMinutes: number) => {
     const clamped = Math.max(0, Math.min(360, nextMinutes));
@@ -195,7 +190,7 @@ export function CockpitView() {
         <p className="mt-2 text-sm font-medium text-zinc-900">{error ?? "Données indisponibles"}</p>
         <button
           type="button"
-          onClick={() => loadData(false)}
+          onClick={() => void loadData()}
           className="mt-4 rounded-xl bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800"
         >
           Réessayer
@@ -226,7 +221,7 @@ export function CockpitView() {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => loadData(true)}
+            onClick={refresh}
             disabled={refreshing}
             className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-zinc-200/90 bg-white text-zinc-600 transition-colors hover:bg-zinc-50 hover:text-zinc-900 disabled:opacity-50"
             aria-label="Actualiser"
@@ -589,7 +584,7 @@ export function CockpitView() {
       <BlockModal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        onSaved={() => loadData(true)}
+        onSaved={refresh}
         block={editingBlock}
         initialDate={modalInitialDate ?? brief.today.date}
         tasks={tasks}

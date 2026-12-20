@@ -9,9 +9,9 @@ import {
   DEFAULT_TIMEZONE,
   formatInstantDateKey,
   formatInstantTime,
-  localDateTimeToIso,
   todayCalendar,
 } from "@/lib/format";
+import { zonedToUtcIso } from "@/lib/time";
 import { TrashIcon, XIcon } from "@/components/icons";
 
 type AssignmentModalProps = {
@@ -78,7 +78,7 @@ function AssignmentModalContent({ assignment, onClose, onSaved }: AssignmentModa
         courseName: courseName.trim(),
         title: title.trim(),
         description: description.trim() || null,
-        deadline: localDateTimeToIso(dueDate, dueTime),
+        deadline: zonedToUtcIso(dueDate, dueTime, DEFAULT_TIMEZONE),
         status,
         gradeTarget: parsedGrade,
       };
