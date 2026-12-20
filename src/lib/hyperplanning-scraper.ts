@@ -3,7 +3,7 @@
  *
  * Parcours (observé sur Hyperplanning 2025.8, université Sorbonne Paris Nord) :
  *  1. champ « Sélectionnez une promotion » : saisie du nom de la formation ;
- *  2. second sélecteur : choix du groupe de TD (« Dennis », « Hedy »…) ;
+ *  2. second sélecteur : choix du groupe de TD ;
  *  3. liste des semaines (« Semaine 52, du 21 décembre 2026 au 27 décembre 2026 ») :
  *     on lit la semaine courante puis les suivantes ;
  *  4. chaque cours est un `.EmploiDuTemps_Element` : `title="de 09h00 à 12h00 (03h00)"`,

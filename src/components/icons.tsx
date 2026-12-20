@@ -32,17 +32,6 @@ export function SunIcon(props: IconProps) {
   );
 }
 
-export function AlarmClockIcon(props: IconProps) {
-  return (
-    <IconBase {...props}>
-      <circle cx="12" cy="13" r="8" />
-      <path d="M12 9v4l2 2" />
-      <path d="M5 3 2 6M22 6l-3-3" />
-      <path d="M6.38 18.7 4 21M17.64 18.67 20 21" />
-    </IconBase>
-  );
-}
-
 export function CalendarIcon(props: IconProps) {
   return (
     <IconBase {...props}>
@@ -103,15 +92,6 @@ export function CheckIcon(props: IconProps) {
   );
 }
 
-export function MapPinIcon(props: IconProps) {
-  return (
-    <IconBase {...props}>
-      <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
-      <circle cx="12" cy="10" r="3" />
-    </IconBase>
-  );
-}
-
 export function RefreshCwIcon(props: IconProps) {
   return (
     <IconBase {...props}>
@@ -147,24 +127,6 @@ export function ChevronDownIcon(props: IconProps) {
   );
 }
 
-export function ClockIcon(props: IconProps) {
-  return (
-    <IconBase {...props}>
-      <circle cx="12" cy="12" r="10" />
-      <polyline points="12 6 12 12 16 14" />
-    </IconBase>
-  );
-}
-
-export function AlertCircleIcon(props: IconProps) {
-  return (
-    <IconBase {...props}>
-      <circle cx="12" cy="12" r="10" />
-      <path d="M12 8v4M12 16h.01" />
-    </IconBase>
-  );
-}
-
 export function XIcon(props: IconProps) {
   return (
     <IconBase {...props}>
@@ -177,15 +139,6 @@ export function TrashIcon(props: IconProps) {
   return (
     <IconBase {...props}>
       <path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
-    </IconBase>
-  );
-}
-
-export function LinkIcon(props: IconProps) {
-  return (
-    <IconBase {...props}>
-      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
     </IconBase>
   );
 }
@@ -210,24 +163,6 @@ export function EyeOffIcon(props: IconProps) {
   );
 }
 
-export function InfoIcon(props: IconProps) {
-  return (
-    <IconBase {...props}>
-      <circle cx="12" cy="12" r="10" />
-      <path d="M12 16v-4M12 8h.01" />
-    </IconBase>
-  );
-}
-
-export function BookOpenIcon(props: IconProps) {
-  return (
-    <IconBase {...props}>
-      <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
-      <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
-    </IconBase>
-  );
-}
-
 export function SlidersIcon(props: IconProps) {
   return (
     <IconBase {...props}>
@@ -244,11 +179,3 @@ export function SlidersIcon(props: IconProps) {
   );
 }
 
-export function EditIcon(props: IconProps) {
-  return (
-    <IconBase {...props}>
-      <path d="M12 20h9" />
-      <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
-    </IconBase>
-  );
-}

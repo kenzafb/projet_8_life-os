@@ -385,7 +385,7 @@ export function SettingsView() {
                           type="text"
                           value={formation}
                           onChange={(e) => setFormationInput(e.target.value)}
-                          placeholder="BUT2 INFORMATIQUE pa. RACDV"
+                          placeholder="Ex. : BUT2 INFORMATIQUE …"
                           autoComplete="off"
                           spellCheck={false}
                           className="mt-1 w-full rounded-md border border-[#EAEAEA] bg-white px-3 py-2 text-[13px] text-[#111111] placeholder:text-[#999999] focus:border-[#18181B] focus:outline-none"
@@ -400,7 +400,7 @@ export function SettingsView() {
                           type="text"
                           value={group}
                           onChange={(e) => setGroupInput(e.target.value)}
-                          placeholder="Dennis"
+                          placeholder="Ex. : groupe de TD"
                           autoComplete="off"
                           spellCheck={false}
                           className="mt-1 w-full rounded-md border border-[#EAEAEA] bg-white px-3 py-2 text-[13px] text-[#111111] placeholder:text-[#999999] focus:border-[#18181B] focus:outline-none"

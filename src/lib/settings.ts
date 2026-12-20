@@ -59,10 +59,6 @@ export function getSettings(): AppSettings {
   return Object.fromEntries(SETTING_KEYS.map((k) => [k, decode(k, byKey.get(k))])) as AppSettings;
 }
 
-export function getSetting<K extends SettingKey>(key: K): AppSettings[K] {
-  return getSettings()[key];
-}
-
 /** Valide puis enregistre les valeurs fournies (JSON-encodées). `null` est stocké tel quel. */
 export function setSettings(values: Partial<AppSettings>): AppSettings {
   const entries = Object.entries(values).filter(([, v]) => v !== undefined) as Array<[SettingKey, unknown]>;

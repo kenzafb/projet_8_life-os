@@ -146,10 +146,6 @@ export function formatDuration(minutes: number): string {
   return m === 0 ? `${h} h` : `${h} h ${String(m).padStart(2, "0")}`;
 }
 
-export function blockDurationMinutes(block: Pick<DailyBlock, "startTime" | "endTime">): number {
-  return Math.max(0, timeToMinutes(block.endTime) - timeToMinutes(block.startTime));
-}
-
 /** Retourne les 7 dates `YYYY-MM-DD` (lundi → dimanche) de la semaine contenant `date`. */
 export function getWeekDates(date: string): string[] {
   const d = new Date(`${date}T00:00:00Z`);
@@ -161,19 +157,6 @@ export function getWeekDates(date: string): string[] {
 
 function capitalize(str: string): string {
   return str ? str.charAt(0).toUpperCase() + str.slice(1) : str;
-}
-
-/** Ex. `2026-12-20` -> `Dimanche 20 décembre` */
-export function formatDateLong(date: string, timeZone: string = DEFAULT_TIMEZONE): string {
-  const d = new Date(`${date}T12:00:00Z`);
-  return capitalize(
-    new Intl.DateTimeFormat("fr-FR", {
-      timeZone,
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-    }).format(d),
-  );
 }
 
 /** Ex. `2026-12-20` -> `Dim. 20 déc.` */
@@ -280,9 +263,3 @@ export function maskHyperplanningUrl(url: string | null): string | null {
   }
 }
 
-export function formatReminderLead(minutes: number): string {
-  if (minutes < 60) return `${minutes} min avant`;
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  return m === 0 ? `${h} h avant` : `${h} h ${String(m).padStart(2, "0")} avant`;
-}
