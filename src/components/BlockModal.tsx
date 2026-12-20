@@ -4,15 +4,15 @@ import { useEffect, useState, type FormEvent } from "react";
 import type { DailyBlock, Task } from "@/db/schema";
 import { api, ApiClientError } from "@/lib/api-client";
 import { BLOCK_CATEGORY_META, BLOCK_CATEGORY_VALUES, DEFAULT_TIMEZONE, timeToMinutes, todayCalendar } from "@/lib/format";
-import { InfoIcon, TrashIcon, XIcon } from "@/components/icons";
+import { TrashIcon, XIcon } from "@/components/icons";
 
 const REMINDER_PRESETS = [
-  { label: "Aucun", value: null },
-  { label: "10 min", value: 10 },
-  { label: "15 min", value: 15 },
-  { label: "30 min", value: 30 },
-  { label: "1 h", value: 60 },
-  { label: "2 h", value: 120 },
+  { label: "—", value: null },
+  { label: "10m", value: 10 },
+  { label: "15m", value: 15 },
+  { label: "30m", value: 30 },
+  { label: "1h", value: 60 },
+  { label: "2h", value: 120 },
 ] as const;
 
 type BlockModalProps = {
@@ -90,11 +90,11 @@ function BlockModalContent({
     setError(null);
 
     if (!title.trim()) {
-      setError("Ajoutez un titre pour ce créneau.");
+      setError("Titre requis.");
       return;
     }
     if (timeToMinutes(endTime) <= timeToMinutes(startTime)) {
-      setError("L'heure de fin doit être après l'heure de début.");
+      setError("Fin après début.");
       return;
     }
 
@@ -106,7 +106,7 @@ function BlockModalContent({
       effectiveReminder !== null &&
       (!Number.isInteger(effectiveReminder) || effectiveReminder < 1 || effectiveReminder > 1440)
     ) {
-      setError("Le rappel doit être compris entre 1 et 1440 minutes.");
+      setError("Rappel : 1 à 1440 min.");
       return;
     }
 
@@ -131,7 +131,7 @@ function BlockModalContent({
       onSaved();
       onClose();
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : "Impossible d'enregistrer ce bloc.");
+      setError(err instanceof ApiClientError ? err.message : "Enregistrement impossible.");
     } finally {
       setSubmitting(false);
     }
@@ -154,44 +154,38 @@ function BlockModalContent({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-zinc-900/25 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/20 p-0 sm:items-center sm:p-4"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label={isEditing ? "Modifier le bloc" : "Nouveau bloc"}
     >
       <div
-        className="w-full max-h-[92vh] overflow-y-auto rounded-t-2xl border border-zinc-200 bg-white shadow-xl sm:max-w-lg sm:rounded-2xl"
+        className="w-full max-h-[92vh] overflow-y-auto rounded-t-lg border border-[#EAEAEA] bg-[#FFFFFF] sm:max-w-md sm:rounded-lg"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-zinc-100 px-5 py-4">
-          <h2 className="text-base font-semibold tracking-tight text-zinc-900">
-            {isEditing ? "Modifier le créneau" : "Nouveau créneau"}
-          </h2>
+        <div className="flex items-center justify-between border-b border-[#F0F0F0] px-5 py-3.5">
+          <div className="flex items-center gap-2">
+            <h2 className="text-[14px] font-medium text-[#111111]">
+              {isEditing ? "Modifier" : "Nouveau créneau"}
+            </h2>
+            {block?.externalUid && (
+              <span className="text-[11px] text-[#999999]">· Hyperplanning</span>
+            )}
+          </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
+            className="rounded p-1 text-[#999999] transition-colors duration-150 hover:text-[#111111]"
             aria-label="Fermer"
           >
-            <XIcon size={18} />
+            <XIcon size={16} />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4 px-5 py-4">
-          {block?.externalUid && (
-            <div className="flex items-start gap-2.5 rounded-xl border border-sky-200/80 bg-sky-50/60 px-3.5 py-2.5 text-xs text-sky-900">
-              <InfoIcon size={15} className="mt-0.5 shrink-0 text-sky-600" />
-              <p className="leading-relaxed">
-                Cours importé d&apos;Hyperplanning. Le titre, la date, les horaires et la salle seront
-                mis à jour à la prochaine synchro ; le statut fait, le rappel et la tâche liée sont
-                conservés.
-              </p>
-            </div>
-          )}
-
           <div>
-            <label htmlFor="block-title" className="block text-xs font-medium text-zinc-600">
+            <label htmlFor="block-title" className="block text-[12px] text-[#666666]">
               Titre
             </label>
             <input
@@ -199,15 +193,15 @@ function BlockModalContent({
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Ex. Rendez-vous dentiste, Révisions Maths…"
-              className="mt-1.5 w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-400 focus:outline-none"
+              placeholder="Cours, rendez-vous…"
+              className="mt-1 w-full rounded-md border border-[#EAEAEA] bg-white px-3 py-2 text-[13px] text-[#111111] placeholder:text-[#999999] focus:border-[#18181B] focus:outline-none"
               autoFocus
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="sm:col-span-1">
-              <label htmlFor="block-date" className="block text-xs font-medium text-zinc-600">
+          <div className="grid grid-cols-3 gap-2.5">
+            <div>
+              <label htmlFor="block-date" className="block text-[12px] text-[#666666]">
                 Date
               </label>
               <input
@@ -215,12 +209,12 @@ function BlockModalContent({
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm tabular-nums text-zinc-900 focus:border-zinc-400 focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#EAEAEA] bg-white px-2.5 py-2 text-[12px] tabular-nums text-[#111111] focus:border-[#18181B] focus:outline-none"
                 required
               />
             </div>
             <div>
-              <label htmlFor="block-start" className="block text-xs font-medium text-zinc-600">
+              <label htmlFor="block-start" className="block text-[12px] text-[#666666]">
                 Début
               </label>
               <input
@@ -228,12 +222,12 @@ function BlockModalContent({
                 type="time"
                 value={startTime}
                 onChange={(e) => setStartTime(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm tabular-nums text-zinc-900 focus:border-zinc-400 focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#EAEAEA] bg-white px-2.5 py-2 text-[12px] tabular-nums text-[#111111] focus:border-[#18181B] focus:outline-none"
                 required
               />
             </div>
             <div>
-              <label htmlFor="block-end" className="block text-xs font-medium text-zinc-600">
+              <label htmlFor="block-end" className="block text-[12px] text-[#666666]">
                 Fin
               </label>
               <input
@@ -241,14 +235,14 @@ function BlockModalContent({
                 type="time"
                 value={endTime}
                 onChange={(e) => setEndTime(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm tabular-nums text-zinc-900 focus:border-zinc-400 focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#EAEAEA] bg-white px-2.5 py-2 text-[12px] tabular-nums text-[#111111] focus:border-[#18181B] focus:outline-none"
                 required
               />
             </div>
           </div>
 
           <div>
-            <span className="block text-xs font-medium text-zinc-600">Catégorie</span>
+            <span className="block text-[12px] text-[#666666]">Catégorie</span>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               {BLOCK_CATEGORY_VALUES.map((cat) => {
                 const meta = BLOCK_CATEGORY_META[cat];
@@ -258,13 +252,15 @@ function BlockModalContent({
                     key={cat}
                     type="button"
                     onClick={() => setCategory(cat)}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-colors ${
+                    className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[12px] transition-colors duration-150 ${
                       active
-                        ? `${meta.bg} ${meta.border} ${meta.text} font-medium`
-                        : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
+                        ? "border-[#18181B] bg-[#18181B] font-medium text-white"
+                        : "border-[#EAEAEA] bg-white text-[#666666] hover:text-[#111111]"
                     }`}
                   >
-                    <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} />
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${active ? "bg-white" : meta.dot}`}
+                    />
                     {meta.label}
                   </button>
                 );
@@ -273,21 +269,21 @@ function BlockModalContent({
           </div>
 
           <div>
-            <label htmlFor="block-location" className="block text-xs font-medium text-zinc-600">
-              Salle ou lieu <span className="font-normal text-zinc-400">(facultatif)</span>
+            <label htmlFor="block-location" className="block text-[12px] text-[#666666]">
+              Lieu
             </label>
             <input
               id="block-location"
               type="text"
               value={location}
               onChange={(e) => setLocation(e.target.value)}
-              placeholder="Ex. Amphi B, Salle 204, Visio"
-              className="mt-1.5 w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-400 focus:outline-none"
+              placeholder="S108, Amphi B…"
+              className="mt-1 w-full rounded-md border border-[#EAEAEA] bg-white px-3 py-2 text-[13px] text-[#111111] placeholder:text-[#999999] focus:border-[#18181B] focus:outline-none"
             />
           </div>
 
           <div>
-            <span className="block text-xs font-medium text-zinc-600">Rappel avant le début</span>
+            <span className="block text-[12px] text-[#666666]">Rappel</span>
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
               {REMINDER_PRESETS.map((preset) => {
                 const active = !customReminder.trim() && reminderMinutes === preset.value;
@@ -299,10 +295,10 @@ function BlockModalContent({
                       setReminderMinutes(preset.value);
                       setCustomReminder("");
                     }}
-                    className={`rounded-full border px-2.5 py-1 text-xs transition-colors ${
+                    className={`rounded-md border px-2.5 py-1 text-[12px] tabular-nums transition-colors duration-150 ${
                       active
-                        ? "border-zinc-900 bg-zinc-900 text-white"
-                        : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
+                        ? "border-[#18181B] bg-[#18181B] font-medium text-white"
+                        : "border-[#EAEAEA] bg-white text-[#666666] hover:text-[#111111]"
                     }`}
                   >
                     {preset.label}
@@ -315,24 +311,24 @@ function BlockModalContent({
                 max={1440}
                 value={customReminder}
                 onChange={(e) => setCustomReminder(e.target.value)}
-                placeholder="Autre (min)"
-                className="w-28 rounded-full border border-zinc-200 bg-white px-3 py-1 text-xs tabular-nums text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-400 focus:outline-none"
+                placeholder="min"
+                className="w-20 rounded-md border border-[#EAEAEA] bg-white px-2.5 py-1 text-[12px] tabular-nums text-[#111111] placeholder:text-[#999999] focus:border-[#18181B] focus:outline-none"
               />
             </div>
           </div>
 
           {tasks.length > 0 && (
             <div>
-              <label htmlFor="block-task" className="block text-xs font-medium text-zinc-600">
-                Tâche liée <span className="font-normal text-zinc-400">(facultatif)</span>
+              <label htmlFor="block-task" className="block text-[12px] text-[#666666]">
+                Tâche liée
               </label>
               <select
                 id="block-task"
                 value={linkedTaskId ?? ""}
                 onChange={(e) => setLinkedTaskId(e.target.value ? Number(e.target.value) : null)}
-                className="mt-1.5 w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-zinc-400 focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#EAEAEA] bg-white px-2.5 py-2 text-[13px] text-[#111111] focus:border-[#18181B] focus:outline-none"
               >
-                <option value="">Aucune tâche liée</option>
+                <option value="">Aucune</option>
                 {tasks.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.title}
@@ -343,32 +339,30 @@ function BlockModalContent({
           )}
 
           {isEditing && (
-            <label className="flex cursor-pointer items-center gap-2.5 pt-1 text-sm text-zinc-700">
+            <label className="flex cursor-pointer items-center gap-2 pt-0.5 text-[13px] text-[#666666]">
               <input
                 type="checkbox"
                 checked={completed}
                 onChange={(e) => setCompleted(e.target.checked)}
-                className="h-4 w-4 rounded border-zinc-300 accent-zinc-900"
+                className="h-3.5 w-3.5 rounded border-[#EAEAEA] accent-[#18181B]"
               />
-              Marquer ce créneau comme fait
+              Fait
             </label>
           )}
 
           {error && (
-            <p className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs text-rose-700">
-              {error}
-            </p>
+            <p className="text-[12px] text-[#B91C1C]">{error}</p>
           )}
 
-          <div className="flex items-center justify-between gap-2 border-t border-zinc-100 pt-4">
+          <div className="flex items-center justify-between gap-2 border-t border-[#F0F0F0] pt-4">
             {isEditing ? (
               <button
                 type="button"
                 onClick={handleDelete}
                 disabled={deleting || submitting}
-                className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-[12px] text-[#666666] transition-colors duration-150 hover:text-[#B91C1C] disabled:opacity-50"
               >
-                <TrashIcon size={14} />
+                <TrashIcon size={13} />
                 {deleting ? "Suppression…" : "Supprimer"}
               </button>
             ) : (
@@ -379,14 +373,14 @@ function BlockModalContent({
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-xl border border-zinc-200 px-4 py-2 text-sm text-zinc-700 hover:bg-zinc-50"
+                className="rounded-md border border-[#EAEAEA] px-3.5 py-1.5 text-[13px] text-[#666666] transition-colors duration-150 hover:text-[#111111]"
               >
                 Annuler
               </button>
               <button
                 type="submit"
                 disabled={submitting || deleting}
-                className="rounded-xl bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 disabled:opacity-50"
+                className="rounded-md bg-[#18181B] px-3.5 py-1.5 text-[13px] font-medium text-white transition-colors duration-150 hover:bg-[#111111] disabled:opacity-50"
               >
                 {submitting ? "Enregistrement…" : isEditing ? "Enregistrer" : "Ajouter"}
               </button>

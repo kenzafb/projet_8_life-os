@@ -5,8 +5,6 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type F
 import type { Assignment, Task } from "@/db/schema";
 import { api, ApiClientError } from "@/lib/api-client";
 import {
-  ASSIGNMENT_STATUS_META,
-  ASSIGNMENT_STATUS_VALUES,
   DEFAULT_TIMEZONE,
   formatCountdown,
   formatDateRelative,
@@ -17,12 +15,9 @@ import {
   todayCalendar,
 } from "@/lib/format";
 import {
-  AlertCircleIcon,
-  BookOpenIcon,
   CalendarPlusIcon,
   CheckIcon,
   ChevronDownIcon,
-  EditIcon,
   PlusIcon,
   SlidersIcon,
   TrashIcon,
@@ -89,7 +84,7 @@ export function DevoirsTodoView() {
       setTasks(tasksData);
       setNowMs(Date.now());
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : "Impossible de charger les données.");
+      setError(err instanceof ApiClientError ? err.message : "Erreur de chargement.");
     } finally {
       setLoading(false);
     }
@@ -107,7 +102,7 @@ export function DevoirsTodoView() {
       })
       .catch((err) => {
         if (!active) return;
-        setError(err instanceof ApiClientError ? err.message : "Impossible de charger les données.");
+        setError(err instanceof ApiClientError ? err.message : "Erreur de chargement.");
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -149,10 +144,11 @@ export function DevoirsTodoView() {
   const activeTasks = tasks.filter((t) => t.status !== "done");
   const doneTasks = tasks.filter((t) => t.status === "done");
 
-  const handleAssignmentStatus = async (assignment: Assignment, status: Assignment["status"]) => {
-    if (assignment.status === status) return;
+  const handleToggleAssignment = async (assignment: Assignment) => {
+    const nextStatus: Assignment["status"] =
+      assignment.status === "submitted" ? "pending" : "submitted";
     try {
-      const updated = await api.patchAssignment(assignment.id, { status });
+      const updated = await api.patchAssignment(assignment.id, { status: nextStatus });
       setAssignments((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
     } catch {
       // ignore
@@ -169,7 +165,7 @@ export function DevoirsTodoView() {
       estimatedMinutes !== null &&
       (!Number.isInteger(estimatedMinutes) || estimatedMinutes < 1 || estimatedMinutes > 1440)
     ) {
-      showToast("La durée estimée doit être entre 1 et 1440 min.");
+      showToast("Durée : 1 à 1440 min.");
       return;
     }
 
@@ -214,19 +210,12 @@ export function DevoirsTodoView() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {/* En-tête */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 sm:text-[26px]">
-            Devoirs &amp; To-do
-          </h1>
-          <p className="mt-1 text-sm text-zinc-500">
-            {openAssignmentsCount} devoir{openAssignmentsCount > 1 ? "s" : ""} ouvert
-            {openAssignmentsCount > 1 ? "s" : ""} · {activeTasks.length} tâche
-            {activeTasks.length > 1 ? "s" : ""} en attente
-          </p>
-        </div>
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="text-[20px] font-semibold tracking-tight text-[#111111]">
+          Devoirs
+        </h1>
 
         <button
           type="button"
@@ -234,76 +223,75 @@ export function DevoirsTodoView() {
             setEditingAssignment(null);
             setAssignModalOpen(true);
           }}
-          className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-zinc-900 px-3.5 text-sm font-medium text-white transition-colors hover:bg-zinc-800"
+          className="inline-flex h-8 items-center gap-1.5 rounded-md bg-[#18181B] px-3 text-[13px] font-medium text-white transition-colors duration-150 hover:bg-[#111111]"
         >
-          <PlusIcon size={15} />
-          Nouveau devoir
+          <PlusIcon size={14} />
+          Devoir
         </button>
       </div>
 
-      {/* Confirmation discrète (ex. planification dans l'agenda) */}
+      {/* Confirmation */}
       {toast && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-2.5 text-xs text-emerald-900">
+        <div className="flex items-center justify-between gap-3 border-b border-[#EAEAEA] pb-2 text-[12px] text-[#666666]">
           <span>{toast}</span>
-          <Link href="/agenda" className="font-medium underline underline-offset-4">
-            Voir l&apos;agenda
+          <Link href="/agenda" className="text-[#111111] underline underline-offset-4">
+            Agenda
           </Link>
         </div>
       )}
 
-      {/* Sélecteur mobile */}
-      <div className="grid grid-cols-2 rounded-xl border border-zinc-200/80 bg-zinc-100/70 p-0.5 lg:hidden">
+      {/* Onglets mobile */}
+      <div className="flex items-center gap-5 border-b border-[#EAEAEA] text-[13px] lg:hidden">
         <button
           type="button"
           onClick={() => setMobileTab("assignments")}
-          className={`rounded-[10px] py-2 text-xs font-medium transition-all ${
+          className={`pb-2 transition-colors duration-150 ${
             mobileTab === "assignments"
-              ? "bg-white text-zinc-900 shadow-xs"
-              : "text-zinc-500 hover:text-zinc-800"
+              ? "border-b border-[#0F766E] font-medium text-[#111111]"
+              : "border-b border-transparent text-[#999999]"
           }`}
         >
-          Devoirs ({openAssignmentsCount})
+          Devoirs <span className="font-mono text-[12px] tabular-nums">{openAssignmentsCount}</span>
         </button>
         <button
           type="button"
           onClick={() => setMobileTab("tasks")}
-          className={`rounded-[10px] py-2 text-xs font-medium transition-all ${
+          className={`pb-2 transition-colors duration-150 ${
             mobileTab === "tasks"
-              ? "bg-white text-zinc-900 shadow-xs"
-              : "text-zinc-500 hover:text-zinc-800"
+              ? "border-b border-[#0F766E] font-medium text-[#111111]"
+              : "border-b border-transparent text-[#999999]"
           }`}
         >
-          To-do ({activeTasks.length})
+          To-do <span className="font-mono text-[12px] tabular-nums">{activeTasks.length}</span>
         </button>
       </div>
 
       {loading ? (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className="h-72 animate-pulse rounded-2xl border border-zinc-200/70 bg-white lg:col-span-7" />
-          <div className="h-72 animate-pulse rounded-2xl border border-zinc-200/70 bg-white lg:col-span-5" />
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+          <div className="h-64 animate-pulse rounded-lg border border-[#EAEAEA] bg-white lg:col-span-7" />
+          <div className="h-64 animate-pulse rounded-lg border border-[#EAEAEA] bg-white lg:col-span-5" />
         </div>
       ) : error ? (
-        <div className="rounded-2xl border border-rose-200 bg-white p-6 text-center">
-          <AlertCircleIcon size={20} className="mx-auto text-rose-500" />
-          <p className="mt-2 text-sm text-zinc-800">{error}</p>
+        <div className="rounded-lg border border-[#EAEAEA] bg-white px-6 py-10 text-center">
+          <p className="text-[13px] text-[#666666]">{error}</p>
           <button
             type="button"
             onClick={loadData}
-            className="mt-3 rounded-xl bg-zinc-900 px-4 py-2 text-xs font-medium text-white"
+            className="mt-4 rounded-md bg-[#18181B] px-3.5 py-1.5 text-[13px] font-medium text-white"
           >
             Réessayer
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* Colonne Devoirs */}
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-8">
+          {/* Devoirs */}
           <section
             className={`space-y-4 lg:col-span-7 ${
               mobileTab === "assignments" ? "block" : "hidden lg:block"
             }`}
           >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="inline-flex rounded-xl border border-zinc-200/80 bg-white p-0.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
+              <div className="inline-flex items-center gap-3.5">
                 {(
                   [
                     { key: "open", label: "Ouverts" },
@@ -315,10 +303,10 @@ export function DevoirsTodoView() {
                     key={item.key}
                     type="button"
                     onClick={() => setFilterBy(item.key)}
-                    className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
+                    className={`transition-colors duration-150 ${
                       filterBy === item.key
-                        ? "bg-stone-100 text-zinc-900"
-                        : "text-zinc-500 hover:text-zinc-800"
+                        ? "font-medium text-[#111111]"
+                        : "text-[#999999] hover:text-[#666666]"
                     }`}
                   >
                     {item.label}
@@ -326,64 +314,51 @@ export function DevoirsTodoView() {
                 ))}
               </div>
 
-              <div className="inline-flex items-center gap-1 rounded-xl border border-zinc-200/80 bg-white p-0.5">
+              <div className="inline-flex items-center gap-3">
                 <button
                   type="button"
                   onClick={() => setSortBy("deadline")}
-                  className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
+                  className={`transition-colors duration-150 ${
                     sortBy === "deadline"
-                      ? "bg-stone-100 text-zinc-900"
-                      : "text-zinc-500 hover:text-zinc-800"
+                      ? "font-medium text-[#111111]"
+                      : "text-[#999999] hover:text-[#666666]"
                   }`}
                 >
-                  Par échéance
+                  Échéance
                 </button>
                 <button
                   type="button"
                   onClick={() => setSortBy("course")}
-                  className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
+                  className={`transition-colors duration-150 ${
                     sortBy === "course"
-                      ? "bg-stone-100 text-zinc-900"
-                      : "text-zinc-500 hover:text-zinc-800"
+                      ? "font-medium text-[#111111]"
+                      : "text-[#999999] hover:text-[#666666]"
                   }`}
                 >
-                  Par matière
+                  Matière
                 </button>
               </div>
             </div>
 
             {filteredAssignments.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-zinc-200 bg-white px-5 py-10 text-center">
-                <BookOpenIcon size={20} className="mx-auto text-zinc-300" />
-                <p className="mt-2 text-sm text-zinc-500">Aucun devoir dans cette vue.</p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditingAssignment(null);
-                    setAssignModalOpen(true);
-                  }}
-                  className="mt-2 text-xs font-medium text-zinc-700 underline underline-offset-4 hover:text-zinc-900"
-                >
-                  Ajouter un devoir
-                </button>
-              </div>
+              <p className="border-t border-[#F0F0F0] py-8 text-center text-[13px] text-[#999999]">
+                —
+              </p>
             ) : sortBy === "course" ? (
-              <div className="space-y-4">
+              <div className="space-y-6">
                 {groupedByCourse.map(([course, list]) => (
-                  <div key={course} className="space-y-2">
-                    <h2 className="flex items-center gap-2 px-1 text-xs font-semibold uppercase tracking-wider text-zinc-500">
-                      <span>{course}</span>
-                      <span className="font-normal text-zinc-400 tabular-nums">
-                        ({list.length})
-                      </span>
+                  <div key={course} className="space-y-1.5">
+                    <h2 className="text-[11px] font-medium uppercase tracking-wider text-[#999999]">
+                      {course}
                     </h2>
-                    <div className="space-y-2.5">
+                    <ul className="divide-y divide-[#F0F0F0] rounded-lg border border-[#EAEAEA] bg-white">
                       {list.map((assignment) => (
-                        <AssignmentCard
+                        <AssignmentRow
                           key={assignment.id}
                           assignment={assignment}
                           nowMs={nowMs}
-                          onStatusChange={handleAssignmentStatus}
+                          hideCourse
+                          onToggle={handleToggleAssignment}
                           onEdit={(a) => {
                             setEditingAssignment(a);
                             setAssignModalOpen(true);
@@ -391,18 +366,18 @@ export function DevoirsTodoView() {
                           onPlan={setPlanningAssignment}
                         />
                       ))}
-                    </div>
+                    </ul>
                   </div>
                 ))}
               </div>
             ) : (
-              <div className="space-y-2.5">
+              <ul className="divide-y divide-[#F0F0F0] rounded-lg border border-[#EAEAEA] bg-white">
                 {filteredAssignments.map((assignment) => (
-                  <AssignmentCard
+                  <AssignmentRow
                     key={assignment.id}
                     assignment={assignment}
                     nowMs={nowMs}
-                    onStatusChange={handleAssignmentStatus}
+                    onToggle={handleToggleAssignment}
                     onEdit={(a) => {
                       setEditingAssignment(a);
                       setAssignModalOpen(true);
@@ -410,66 +385,67 @@ export function DevoirsTodoView() {
                     onPlan={setPlanningAssignment}
                   />
                 ))}
-              </div>
+              </ul>
             )}
           </section>
 
-          {/* Colonne To-do */}
+          {/* To-do */}
           <section
-            className={`lg:col-span-5 ${
+            className={`space-y-4 lg:col-span-5 ${
               mobileTab === "tasks" ? "block" : "hidden lg:block"
             }`}
           >
-            <div className="overflow-hidden rounded-2xl border border-zinc-200/80 bg-white">
-              <div className="border-b border-zinc-100 px-5 py-3.5">
-                <h2 className="text-base font-semibold tracking-tight text-zinc-900">To-do</h2>
-                <p className="text-xs text-zinc-400">Ajout rapide en une ligne</p>
-              </div>
+            <h2 className="hidden text-[12px] font-medium uppercase tracking-wider text-[#999999] lg:block">
+              To-do
+            </h2>
 
-              {/* Formulaire d'ajout rapide */}
-              <form onSubmit={handleQuickAddTask} className="border-b border-zinc-100 bg-stone-50/40 p-3.5">
+            <div className="overflow-hidden rounded-lg border border-[#EAEAEA] bg-white">
+              {/* Ajout rapide en 1 ligne */}
+              <form
+                onSubmit={handleQuickAddTask}
+                className="border-b border-[#F0F0F0] px-3 py-2.5"
+              >
                 <div className="flex items-center gap-2">
                   <input
                     type="text"
                     value={quickTitle}
                     onChange={(e) => setQuickTitle(e.target.value)}
-                    placeholder="Ajouter une tâche et appuyer sur Entrée…"
-                    className="h-9 flex-1 rounded-xl border border-zinc-200 bg-white px-3 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-400 focus:outline-none"
+                    placeholder="Nouvelle tâche…"
+                    className="h-8 flex-1 bg-transparent px-1 text-[13px] text-[#111111] placeholder:text-[#999999] focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={() => setShowTaskOptions((prev) => !prev)}
-                    className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-colors ${
+                    className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded transition-colors duration-150 ${
                       showTaskOptions
-                        ? "border-zinc-900 bg-zinc-900 text-white"
-                        : "border-zinc-200 bg-white text-zinc-500 hover:text-zinc-800"
+                        ? "bg-[#F4F4F5] text-[#111111]"
+                        : "text-[#999999] hover:text-[#111111]"
                     }`}
-                    title="Options (priorité, date, durée)"
-                    aria-label="Options de tâche"
+                    aria-label="Options"
                   >
-                    <SlidersIcon size={14} />
+                    <SlidersIcon size={13} />
                   </button>
                   <button
                     type="submit"
                     disabled={addingTask || !quickTitle.trim()}
-                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-zinc-900 text-white transition-colors hover:bg-zinc-800 disabled:opacity-40"
-                    aria-label="Ajouter la tâche"
+                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#18181B] text-white transition-colors duration-150 hover:bg-[#111111] disabled:opacity-30"
+                    aria-label="Ajouter"
                   >
-                    <PlusIcon size={16} />
+                    <PlusIcon size={14} />
                   </button>
                 </div>
 
                 {showTaskOptions && (
-                  <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                  <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-[#F0F0F0] pt-2.5">
                     <select
                       value={newPriority}
                       onChange={(e) => setNewPriority(e.target.value as Task["priority"])}
                       aria-label="Priorité"
-                      className="h-8 rounded-lg border border-zinc-200 bg-white px-2 text-xs text-zinc-700 focus:border-zinc-400 focus:outline-none"
+                      className="h-7 rounded-md border border-[#EAEAEA] bg-white px-2 text-[12px] text-[#666666] focus:border-[#18181B] focus:outline-none"
                     >
                       {TASK_PRIORITY_VALUES.map((p) => (
                         <option key={p} value={p}>
-                          Priorité : {TASK_PRIORITY_META[p].label}
+                          {TASK_PRIORITY_META[p].label}
                         </option>
                       ))}
                     </select>
@@ -478,7 +454,7 @@ export function DevoirsTodoView() {
                       value={newDueDate}
                       onChange={(e) => setNewDueDate(e.target.value)}
                       aria-label="Échéance"
-                      className="h-8 rounded-lg border border-zinc-200 bg-white px-2 text-xs tabular-nums text-zinc-700 focus:border-zinc-400 focus:outline-none"
+                      className="h-7 rounded-md border border-[#EAEAEA] bg-white px-2 text-[12px] tabular-nums text-[#666666] focus:border-[#18181B] focus:outline-none"
                     />
                     <input
                       type="number"
@@ -486,84 +462,73 @@ export function DevoirsTodoView() {
                       max={1440}
                       value={newMinutes}
                       onChange={(e) => setNewMinutes(e.target.value)}
-                      placeholder="Durée (min)"
-                      className="h-8 w-24 rounded-lg border border-zinc-200 bg-white px-2 text-xs tabular-nums text-zinc-700 placeholder:text-zinc-400 focus:border-zinc-400 focus:outline-none"
+                      placeholder="min"
+                      className="h-7 w-16 rounded-md border border-[#EAEAEA] bg-white px-2 text-[12px] tabular-nums text-[#666666] placeholder:text-[#999999] focus:border-[#18181B] focus:outline-none"
                     />
                   </div>
                 )}
               </form>
 
-              {/* Liste des tâches actives */}
+              {/* Tâches actives */}
               {activeTasks.length === 0 ? (
-                <p className="px-5 py-8 text-center text-xs text-zinc-500">
-                  Aucune tâche en cours. Profitez-en !
-                </p>
+                <p className="py-8 text-center text-[13px] text-[#999999]">—</p>
               ) : (
-                <ul className="divide-y divide-zinc-100">
+                <ul className="divide-y divide-[#F0F0F0]">
                   {activeTasks.map((task) => {
-                    const prio = TASK_PRIORITY_META[task.priority];
                     const isOverdue = task.dueDate !== null && today !== "" && task.dueDate < today;
+                    const metaBits = [
+                      task.dueDate
+                        ? today
+                          ? formatDateRelative(task.dueDate, today, DEFAULT_TIMEZONE)
+                          : task.dueDate
+                        : null,
+                      task.estimatedMinutes ? formatDuration(task.estimatedMinutes) : null,
+                    ].filter(Boolean);
+
                     return (
                       <li
                         key={task.id}
-                        className="group flex items-start gap-3 px-4 py-3 transition-colors hover:bg-zinc-50/70"
+                        className="group flex items-center gap-3 px-4 py-2.5 transition-colors duration-150 hover:bg-[#FAFAFA]"
                       >
                         <button
                           type="button"
                           onClick={() => handleToggleTask(task)}
-                          className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-zinc-300 bg-white text-transparent transition-colors hover:border-zinc-600"
                           aria-label={`Terminer ${task.title}`}
+                          className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-[#CCCCCC] bg-white text-transparent transition-colors duration-150 hover:border-[#18181B]"
                         >
-                          <CheckIcon size={12} strokeWidth={2.5} />
+                          <CheckIcon size={10} strokeWidth={2.4} />
                         </button>
 
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-start gap-2">
-                            <span
-                              className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${prio.dot}`}
-                              title={`Priorité ${prio.label}`}
-                            />
-                            <p className="text-sm leading-snug text-zinc-900">{task.title}</p>
-                          </div>
+                        <span className="min-w-0 flex-1 truncate text-[13px] text-[#111111]">
+                          {task.title}
+                        </span>
 
-                          {(task.dueDate || task.estimatedMinutes) && (
-                            <div className="mt-1 flex flex-wrap items-center gap-2 pl-3.5 text-[11px] text-zinc-500">
-                              {task.dueDate && (
-                                <span
-                                  className={
-                                    isOverdue ? "font-medium text-rose-600" : "text-zinc-500"
-                                  }
-                                >
-                                  {today ? formatDateRelative(task.dueDate, today, DEFAULT_TIMEZONE) : task.dueDate}
-                                </span>
-                              )}
-                              {task.estimatedMinutes && (
-                                <span className="tabular-nums text-zinc-400">
-                                  {formatDuration(task.estimatedMinutes)}
-                                </span>
-                              )}
-                            </div>
-                          )}
-                        </div>
+                        {metaBits.length > 0 && (
+                          <span
+                            className={`shrink-0 text-[12px] tabular-nums ${
+                              isOverdue ? "font-medium text-[#111111]" : "text-[#999999]"
+                            }`}
+                          >
+                            {metaBits.join(" · ")}
+                          </span>
+                        )}
 
-                        <div className="flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                        <div className="flex shrink-0 items-center gap-1 opacity-100 transition-opacity duration-150 sm:opacity-0 sm:group-hover:opacity-100">
                           <button
                             type="button"
                             onClick={() => setPlanningTask(task)}
-                            className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-800"
-                            title="Planifier dans l'agenda"
+                            className="rounded p-1 text-[#999999] transition-colors duration-150 hover:text-[#111111]"
                             aria-label={`Planifier ${task.title}`}
                           >
-                            <CalendarPlusIcon size={14} />
+                            <CalendarPlusIcon size={13} />
                           </button>
                           <button
                             type="button"
                             onClick={() => handleDeleteTask(task.id)}
-                            className="rounded-lg p-1.5 text-zinc-400 hover:bg-rose-50 hover:text-rose-600"
-                            title="Supprimer"
+                            className="rounded p-1 text-[#999999] transition-colors duration-150 hover:text-[#B91C1C]"
                             aria-label={`Supprimer ${task.title}`}
                           >
-                            <TrashIcon size={14} />
+                            <TrashIcon size={13} />
                           </button>
                         </div>
                       </li>
@@ -572,45 +537,43 @@ export function DevoirsTodoView() {
                 </ul>
               )}
 
-              {/* Tâches terminées (repliable) */}
+              {/* Terminées */}
               {doneTasks.length > 0 && (
-                <div className="border-t border-zinc-100">
+                <div className="border-t border-[#F0F0F0]">
                   <button
                     type="button"
                     onClick={() => setShowDoneTasks((prev) => !prev)}
-                    className="flex w-full items-center justify-between px-4 py-2.5 text-xs text-zinc-500 hover:bg-zinc-50"
+                    className="flex w-full items-center justify-between px-4 py-2 text-[12px] text-[#999999] transition-colors duration-150 hover:text-[#666666]"
                   >
-                    <span>
-                      Terminées ({doneTasks.length})
-                    </span>
+                    <span className="tabular-nums">Terminées ({doneTasks.length})</span>
                     <ChevronDownIcon
-                      size={14}
-                      className={`transition-transform ${showDoneTasks ? "rotate-180" : ""}`}
+                      size={13}
+                      className={`transition-transform duration-150 ${showDoneTasks ? "rotate-180" : ""}`}
                     />
                   </button>
 
                   {showDoneTasks && (
-                    <ul className="divide-y divide-zinc-100 border-t border-zinc-100 bg-zinc-50/40">
+                    <ul className="divide-y divide-[#F0F0F0] border-t border-[#F0F0F0]">
                       {doneTasks.map((task) => (
-                        <li key={task.id} className="flex items-center gap-3 px-4 py-2.5">
+                        <li key={task.id} className="flex items-center gap-3 px-4 py-2">
                           <button
                             type="button"
                             onClick={() => handleToggleTask(task)}
-                            className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-emerald-600 bg-emerald-600 text-white"
+                            className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-[#18181B] bg-[#18181B] text-white"
                             aria-label={`Rouvrir ${task.title}`}
                           >
-                            <CheckIcon size={12} strokeWidth={2.5} />
+                            <CheckIcon size={10} strokeWidth={2.4} />
                           </button>
-                          <span className="min-w-0 flex-1 truncate text-sm text-zinc-400 line-through">
+                          <span className="min-w-0 flex-1 truncate text-[13px] text-[#999999] line-through">
                             {task.title}
                           </span>
                           <button
                             type="button"
                             onClick={() => handleDeleteTask(task.id)}
-                            className="rounded-lg p-1 text-zinc-400 hover:bg-rose-50 hover:text-rose-600"
+                            className="rounded p-1 text-[#CCCCCC] transition-colors duration-150 hover:text-[#B91C1C]"
                             aria-label={`Supprimer ${task.title}`}
                           >
-                            <TrashIcon size={13} />
+                            <TrashIcon size={12} />
                           </button>
                         </li>
                       ))}
@@ -643,7 +606,7 @@ export function DevoirsTodoView() {
         open={Boolean(planningTask)}
         onClose={() => setPlanningTask(null)}
         onSaved={() => {
-          showToast("Tâche planifiée dans l'agenda.");
+          showToast("Planifié.");
         }}
         initialDate={planningTask?.dueDate ?? (today || undefined)}
         initialCategory="task"
@@ -655,16 +618,18 @@ export function DevoirsTodoView() {
   );
 }
 
-function AssignmentCard({
+function AssignmentRow({
   assignment,
   nowMs,
-  onStatusChange,
+  hideCourse = false,
+  onToggle,
   onEdit,
   onPlan,
 }: {
   assignment: Assignment;
   nowMs: number;
-  onStatusChange: (assignment: Assignment, status: Assignment["status"]) => void;
+  hideCourse?: boolean;
+  onToggle: (assignment: Assignment) => void;
   onEdit: (assignment: Assignment) => void;
   onPlan: (assignment: Assignment) => void;
 }) {
@@ -674,103 +639,62 @@ function AssignmentCard({
   const isUrgent = !isSubmitted && nowMs > 0 && !isOverdue && deadlineMs - nowMs <= 72 * 3600 * 1000;
 
   return (
-    <article
-      className={`rounded-2xl border bg-white p-4 transition-colors ${
-        isOverdue
-          ? "border-rose-200/90"
-          : isUrgent
-            ? "border-amber-200/90"
-            : "border-zinc-200/80"
-      } ${isSubmitted ? "opacity-70" : ""}`}
+    <li
+      className={`group flex items-center gap-3 px-4 py-2.5 transition-colors duration-150 hover:bg-[#FAFAFA] ${
+        isSubmitted ? "opacity-45" : ""
+      }`}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-md bg-stone-100 px-2 py-0.5 text-[11px] font-medium text-stone-700">
-              {assignment.courseName}
-            </span>
-            {assignment.gradeTarget !== null && (
-              <span className="text-[11px] text-zinc-400 tabular-nums">
-                Objectif {assignment.gradeTarget}/20
-              </span>
-            )}
-          </div>
-          <h3
-            className={`mt-1.5 text-[15px] font-semibold leading-snug ${
-              isSubmitted ? "line-through text-zinc-500" : "text-zinc-900"
-            }`}
-          >
-            {assignment.title}
-          </h3>
-          {assignment.description && (
-            <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-zinc-500">
-              {assignment.description}
-            </p>
-          )}
-        </div>
+      <button
+        type="button"
+        onClick={() => onToggle(assignment)}
+        aria-label={isSubmitted ? `Rouvrir ${assignment.title}` : `Rendre ${assignment.title}`}
+        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors duration-150 ${
+          isSubmitted
+            ? "border-[#18181B] bg-[#18181B] text-white"
+            : "border-[#CCCCCC] bg-white text-transparent hover:border-[#18181B]"
+        }`}
+      >
+        <CheckIcon size={10} strokeWidth={2.4} />
+      </button>
 
-        <button
-          type="button"
-          onClick={() => onEdit(assignment)}
-          className="shrink-0 rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-800"
-          aria-label={`Modifier ${assignment.title}`}
+      <button
+        type="button"
+        onClick={() => onEdit(assignment)}
+        className="flex min-w-0 flex-1 items-center gap-3 text-left"
+      >
+        <span
+          className={`min-w-0 flex-1 truncate text-[13px] ${
+            isSubmitted ? "line-through text-[#666666]" : "text-[#111111]"
+          }`}
         >
-          <EditIcon size={14} />
-        </button>
-      </div>
+          {assignment.title}
+        </span>
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-zinc-500">
-            Pour le {formatInstant(assignment.deadline, DEFAULT_TIMEZONE)}
-          </span>
-          {!isSubmitted && (
-            <span
-              className={`rounded-full px-2 py-0.5 text-[11px] font-medium tabular-nums ${
-                isOverdue
-                  ? "bg-rose-100 text-rose-700"
-                  : isUrgent
-                    ? "bg-amber-100/80 text-amber-800"
-                    : "bg-zinc-100 text-zinc-600"
-              }`}
-            >
-              {formatCountdown(assignment.deadline, nowMs)}
-            </span>
-          )}
-        </div>
-      </div>
-
-      <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2.5 border-t border-zinc-100 pt-3">
-        <div className="inline-flex rounded-lg border border-zinc-200/80 bg-zinc-50/80 p-0.5">
-          {ASSIGNMENT_STATUS_VALUES.map((s) => {
-            const meta = ASSIGNMENT_STATUS_META[s];
-            const active = assignment.status === s;
-            return (
-              <button
-                key={s}
-                type="button"
-                onClick={() => onStatusChange(assignment, s)}
-                className={`rounded-md px-2 py-1 text-[11px] transition-colors ${
-                  active
-                    ? "bg-white font-medium text-zinc-900 shadow-xs"
-                    : "text-zinc-500 hover:text-zinc-800"
-                }`}
-              >
-                {meta.label}
-              </button>
-            );
-          })}
-        </div>
-
-        <button
-          type="button"
-          onClick={() => onPlan(assignment)}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-800 transition-colors hover:border-zinc-300 hover:bg-zinc-50"
+        <span
+          className={`shrink-0 truncate text-[12px] tabular-nums max-w-[190px] ${
+            isOverdue
+              ? "font-medium text-[#111111]"
+              : isUrgent
+                ? "text-[#0F766E]"
+                : "text-[#999999]"
+          }`}
         >
-          <CalendarPlusIcon size={13} className="text-zinc-600" />
-          Planifier dans l&apos;agenda
-        </button>
-      </div>
-    </article>
+          {!hideCourse ? `${assignment.courseName} · ` : ""}
+          {isSubmitted
+            ? formatInstant(assignment.deadline, DEFAULT_TIMEZONE).split(" à ")[0]
+            : nowMs > 0
+              ? formatCountdown(assignment.deadline, nowMs)
+              : formatInstant(assignment.deadline, DEFAULT_TIMEZONE).split(" à ")[0]}
+        </span>
+      </button>
+
+      <button
+        type="button"
+        onClick={() => onPlan(assignment)}
+        className="shrink-0 rounded-md px-2 py-1 text-[12px] text-[#666666] opacity-100 transition-all duration-150 hover:bg-[#F0F0F0] hover:text-[#111111] sm:opacity-0 sm:group-hover:opacity-100"
+      >
+        Planifier
+      </button>
+    </li>
   );
 }

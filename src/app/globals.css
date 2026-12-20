@@ -1,11 +1,15 @@
 @import "tailwindcss";
 
 :root {
-  --background: #fafafa;
+  --background: #fbfbfb;
   --surface: #ffffff;
-  --foreground: #18181b;
-  --muted: #71717a;
-  --border: #e4e4e7;
+  --foreground: #111111;
+  --secondary: #666666;
+  --muted: #999999;
+  --border: #eaeaea;
+  --divider: #f0f0f0;
+  --ink: #18181b;
+  --accent: #0f766e;
 }
 
 @theme inline {
@@ -35,10 +39,9 @@ body {
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }
 
-/* Discrète scrollbar pour les vues semaine horizontales sur mobile */
 .scrollbar-subtle::-webkit-scrollbar {
-  height: 6px;
-  width: 6px;
+  height: 5px;
+  width: 5px;
 }
 .scrollbar-subtle::-webkit-scrollbar-track {
   background: transparent;

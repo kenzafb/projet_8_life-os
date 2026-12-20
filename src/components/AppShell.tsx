@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { api } from "@/lib/api-client";
-import { formatDateLong, formatInstantTime, todayCalendar, DEFAULT_TIMEZONE } from "@/lib/format";
+import { formatDateShort, formatInstantTime, todayCalendar, DEFAULT_TIMEZONE } from "@/lib/format";
 import {
   getNotificationPermission,
   getNotificationsEnabled,
@@ -22,8 +22,8 @@ import {
 const NAV_ITEMS = [
   { href: "/", label: "Cockpit", shortLabel: "Cockpit", icon: SunIcon },
   { href: "/agenda", label: "Agenda", shortLabel: "Agenda", icon: CalendarIcon },
-  { href: "/devoirs", label: "Devoirs & To-do", shortLabel: "Devoirs", icon: CheckSquareIcon },
-  { href: "/reglages", label: "Rappels & Réglages", shortLabel: "Réglages", icon: BellIcon },
+  { href: "/devoirs", label: "Devoirs", shortLabel: "Devoirs", icon: CheckSquareIcon },
+  { href: "/reglages", label: "Réglages", shortLabel: "Réglages", icon: BellIcon },
 ] as const;
 
 const emptySubscribe = () => () => {};
@@ -32,7 +32,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const todayLabel = useSyncExternalStore(
     emptySubscribe,
-    () => formatDateLong(todayCalendar(DEFAULT_TIMEZONE), DEFAULT_TIMEZONE),
+    () => formatDateShort(todayCalendar(DEFAULT_TIMEZONE), DEFAULT_TIMEZONE),
     () => "",
   );
   const [dueRemindersCount, setDueRemindersCount] = useState(0);
@@ -80,21 +80,18 @@ export function AppShell({ children }: { children: ReactNode }) {
     href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] text-[#18181B]">
-      {/* Barre latérale discrète (desktop) */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-zinc-200/80 bg-[#FFFFFF] px-4 py-6 md:flex">
-        <Link href="/" className="flex items-center gap-2.5 px-2.5 py-1">
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-stone-900 text-xs font-semibold tracking-tight text-white">
-            L
-          </span>
-          <span className="text-[15px] font-semibold tracking-tight text-zinc-900">LifeOS</span>
+    <div className="min-h-screen bg-[#FBFBFB] text-[#111111]">
+      {/* Barre latérale desktop */}
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-56 flex-col border-r border-[#EAEAEA] bg-[#FFFFFF] px-3 py-6 md:flex">
+        <Link
+          href="/"
+          className="flex items-center gap-2 px-2.5 py-1 text-[14px] font-semibold tracking-tight text-[#111111]"
+        >
+          <span className="h-2 w-2 rounded-full bg-[#0F766E]" aria-hidden="true" />
+          <span>LifeOS</span>
         </Link>
 
-        {todayLabel && (
-          <p className="mt-2 px-2.5 text-xs text-zinc-500">{todayLabel}</p>
-        )}
-
-        <nav aria-label="Navigation principale" className="mt-7 flex flex-col gap-1">
+        <nav aria-label="Navigation principale" className="mt-7 flex flex-col gap-0.5">
           {NAV_ITEMS.map((item) => {
             const active = isActive(item.href);
             const Icon = item.icon;
@@ -103,21 +100,25 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`group flex items-center justify-between rounded-xl px-3 py-2.5 text-sm transition-colors ${
+                className={`group flex items-center justify-between rounded-md px-2.5 py-2 text-[13px] transition-colors duration-150 ${
                   active
-                    ? "bg-stone-100 font-medium text-zinc-900"
-                    : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+                    ? "bg-[#F4F4F5] font-medium text-[#111111]"
+                    : "text-[#666666] hover:bg-[#F7F7F7] hover:text-[#111111]"
                 }`}
               >
                 <span className="flex items-center gap-2.5">
                   <Icon
-                    size={17}
-                    className={active ? "text-zinc-900" : "text-zinc-400 group-hover:text-zinc-600"}
+                    size={15}
+                    className={
+                      active
+                        ? "text-[#0F766E]"
+                        : "text-[#999999] transition-colors duration-150 group-hover:text-[#666666]"
+                    }
                   />
                   <span>{item.label}</span>
                 </span>
                 {showDot && (
-                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-100 px-1.5 text-[11px] font-medium text-amber-800 tabular-nums">
+                  <span className="font-mono text-[11px] font-medium text-[#0F766E] tabular-nums">
                     {dueRemindersCount}
                   </span>
                 )}
@@ -126,28 +127,30 @@ export function AppShell({ children }: { children: ReactNode }) {
           })}
         </nav>
 
-        <div className="mt-auto border-t border-zinc-100 px-2.5 pt-4">
-          <p className="text-[11px] text-zinc-400">Fuseau · Europe/Paris</p>
-          <p className="mt-0.5 text-[11px] text-zinc-400">Données locales SQLite</p>
-        </div>
+        {todayLabel && (
+          <div className="mt-auto border-t border-[#F0F0F0] px-2.5 pt-4">
+            <p className="text-[11px] text-[#999999] tabular-nums">{todayLabel}</p>
+          </div>
+        )}
       </aside>
 
-      {/* En-tête mobile compact */}
-      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-zinc-200/70 bg-[#FAFAFA]/90 px-4 py-3 backdrop-blur-md md:hidden">
-        <Link href="/" className="flex items-center gap-2">
-          <span className="flex h-6 w-6 items-center justify-center rounded-md bg-stone-900 text-[11px] font-semibold text-white">
-            L
-          </span>
-          <span className="text-sm font-semibold tracking-tight text-zinc-900">LifeOS</span>
+      {/* En-tête mobile */}
+      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-[#EAEAEA] bg-[#FBFBFB]/95 px-4 py-3 backdrop-blur-sm md:hidden">
+        <Link
+          href="/"
+          className="flex items-center gap-2 text-[13px] font-semibold tracking-tight text-[#111111]"
+        >
+          <span className="h-1.5 w-1.5 rounded-full bg-[#0F766E]" aria-hidden="true" />
+          <span>LifeOS</span>
         </Link>
         {todayLabel && (
-          <span className="text-xs text-zinc-500">{todayLabel}</span>
+          <span className="text-[12px] text-[#999999] tabular-nums">{todayLabel}</span>
         )}
       </header>
 
       {/* Contenu principal */}
-      <div className="md:pl-60">
-        <main className="mx-auto w-full max-w-5xl px-4 pb-24 pt-5 sm:px-6 md:px-10 md:pb-12 md:pt-8">
+      <div className="md:pl-56">
+        <main className="mx-auto w-full max-w-4xl px-4 pb-24 pt-6 sm:px-8 md:px-10 md:pb-16 md:pt-10">
           {children}
         </main>
       </div>
@@ -155,7 +158,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Navigation basse mobile */}
       <nav
         aria-label="Navigation mobile"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-zinc-200/80 bg-[#FFFFFF]/95 backdrop-blur-md pb-safe md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-[#EAEAEA] bg-[#FFFFFF]/95 backdrop-blur-sm pb-safe md:hidden"
       >
         <div className="mx-auto grid max-w-md grid-cols-4 px-2 pt-1.5">
           {NAV_ITEMS.map((item) => {
@@ -166,14 +169,18 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`relative flex flex-col items-center gap-1 rounded-xl py-1.5 text-[11px] transition-colors ${
-                  active ? "font-medium text-zinc-900" : "text-zinc-500 hover:text-zinc-800"
+                className={`relative flex flex-col items-center gap-1 py-1.5 text-[11px] transition-colors duration-150 ${
+                  active ? "font-medium text-[#111111]" : "text-[#999999] hover:text-[#666666]"
                 }`}
               >
                 <span className="relative">
-                  <Icon size={20} strokeWidth={active ? 2 : 1.65} />
+                  <Icon
+                    size={18}
+                    strokeWidth={active ? 2 : 1.6}
+                    className={active ? "text-[#0F766E]" : ""}
+                  />
                   {showDot && (
-                    <span className="absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-amber-500 ring-2 ring-white" />
+                    <span className="absolute -right-1 -top-0.5 h-1.5 w-1.5 rounded-full bg-[#0F766E]" />
                   )}
                 </span>
                 <span>{item.shortLabel}</span>

@@ -10,7 +10,7 @@ import {
   timeToMinutes,
   todayCalendar,
 } from "@/lib/format";
-import { CalendarPlusIcon, XIcon } from "@/components/icons";
+import { XIcon } from "@/components/icons";
 
 type PlanAssignmentModalProps = {
   assignment: Assignment | null;
@@ -63,7 +63,7 @@ function PlanAssignmentModalContent({
     e.preventDefault();
     setError(null);
     if (timeToMinutes(endTime) <= timeToMinutes(startTime)) {
-      setError("L'heure de fin doit être après l'heure de début.");
+      setError("Fin après début.");
       return;
     }
 
@@ -72,7 +72,7 @@ function PlanAssignmentModalContent({
       parsedReminder !== null &&
       (!Number.isInteger(parsedReminder) || parsedReminder < 1 || parsedReminder > 1440)
     ) {
-      setError("Le rappel doit être compris entre 1 et 1440 minutes.");
+      setError("Rappel : 1 à 1440 min.");
       return;
     }
 
@@ -105,10 +105,10 @@ function PlanAssignmentModalContent({
         linkedTaskId,
       });
 
-      onPlanned(`Créneau ajouté le ${date} de ${startTime} à ${endTime}.`);
+      onPlanned(`Planifié le ${date} · ${startTime}–${endTime}`);
       onClose();
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : "Impossible de planifier ce devoir.");
+      setError(err instanceof ApiClientError ? err.message : "Planification impossible.");
     } finally {
       setSubmitting(false);
     }
@@ -116,44 +116,37 @@ function PlanAssignmentModalContent({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-zinc-900/25 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/20 p-0 sm:items-center sm:p-4"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label="Planifier dans l'agenda"
+      aria-label="Planifier"
     >
       <div
-        className="w-full rounded-t-2xl border border-zinc-200 bg-white shadow-xl sm:max-w-md sm:rounded-2xl"
+        className="w-full rounded-t-lg border border-[#EAEAEA] bg-[#FFFFFF] sm:max-w-md sm:rounded-lg"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-zinc-100 px-5 py-4">
-          <div className="flex items-center gap-2">
-            <CalendarPlusIcon size={18} className="text-zinc-600" />
-            <h2 className="text-base font-semibold tracking-tight text-zinc-900">
-              Planifier dans l&apos;agenda
-            </h2>
-          </div>
+        <div className="flex items-center justify-between border-b border-[#F0F0F0] px-5 py-3.5">
+          <h2 className="text-[14px] font-medium text-[#111111]">Planifier</h2>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
+            className="rounded p-1 text-[#999999] transition-colors duration-150 hover:text-[#111111]"
             aria-label="Fermer"
           >
-            <XIcon size={18} />
+            <XIcon size={16} />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4 px-5 py-4">
-          <div className="rounded-xl border border-zinc-100 bg-stone-50/70 px-3.5 py-2.5">
-            <p className="text-[11px] font-medium uppercase tracking-wide text-zinc-500">
-              {assignment.courseName}
-            </p>
-            <p className="mt-0.5 text-sm font-medium text-zinc-900">{assignment.title}</p>
+          <div className="border-b border-[#F0F0F0] pb-3">
+            <p className="text-[12px] text-[#999999]">{assignment.courseName}</p>
+            <p className="mt-0.5 text-[14px] font-medium text-[#111111]">{assignment.title}</p>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-3 gap-2.5">
             <div>
-              <label htmlFor="plan-date" className="block text-xs font-medium text-zinc-600">
+              <label htmlFor="plan-date" className="block text-[12px] text-[#666666]">
                 Date
               </label>
               <input
@@ -161,12 +154,12 @@ function PlanAssignmentModalContent({
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm tabular-nums text-zinc-900 focus:border-zinc-400 focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#EAEAEA] bg-white px-2.5 py-2 text-[12px] tabular-nums text-[#111111] focus:border-[#18181B] focus:outline-none"
                 required
               />
             </div>
             <div>
-              <label htmlFor="plan-start" className="block text-xs font-medium text-zinc-600">
+              <label htmlFor="plan-start" className="block text-[12px] text-[#666666]">
                 Début
               </label>
               <input
@@ -174,12 +167,12 @@ function PlanAssignmentModalContent({
                 type="time"
                 value={startTime}
                 onChange={(e) => setStartTime(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm tabular-nums text-zinc-900 focus:border-zinc-400 focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#EAEAEA] bg-white px-2.5 py-2 text-[12px] tabular-nums text-[#111111] focus:border-[#18181B] focus:outline-none"
                 required
               />
             </div>
             <div>
-              <label htmlFor="plan-end" className="block text-xs font-medium text-zinc-600">
+              <label htmlFor="plan-end" className="block text-[12px] text-[#666666]">
                 Fin
               </label>
               <input
@@ -187,30 +180,30 @@ function PlanAssignmentModalContent({
                 type="time"
                 value={endTime}
                 onChange={(e) => setEndTime(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm tabular-nums text-zinc-900 focus:border-zinc-400 focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#EAEAEA] bg-white px-2.5 py-2 text-[12px] tabular-nums text-[#111111] focus:border-[#18181B] focus:outline-none"
                 required
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-2.5">
             <div>
-              <label htmlFor="plan-cat" className="block text-xs font-medium text-zinc-600">
-                Type de bloc
+              <label htmlFor="plan-cat" className="block text-[12px] text-[#666666]">
+                Type
               </label>
               <select
                 id="plan-cat"
                 value={category}
                 onChange={(e) => setCategory(e.target.value as DailyBlock["category"])}
-                className="mt-1.5 w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-zinc-400 focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#EAEAEA] bg-white px-2.5 py-2 text-[13px] text-[#111111] focus:border-[#18181B] focus:outline-none"
               >
                 <option value="study">Étude</option>
                 <option value="task">Tâche</option>
               </select>
             </div>
             <div>
-              <label htmlFor="plan-reminder" className="block text-xs font-medium text-zinc-600">
-                Rappel (min avant)
+              <label htmlFor="plan-reminder" className="block text-[12px] text-[#666666]">
+                Rappel (min)
               </label>
               <input
                 id="plan-reminder"
@@ -219,59 +212,52 @@ function PlanAssignmentModalContent({
                 max={1440}
                 value={reminderMinutes}
                 onChange={(e) => setReminderMinutes(e.target.value)}
-                placeholder="Aucun"
-                className="mt-1.5 w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm tabular-nums text-zinc-900 focus:border-zinc-400 focus:outline-none"
+                placeholder="—"
+                className="mt-1 w-full rounded-md border border-[#EAEAEA] bg-white px-2.5 py-2 text-[13px] tabular-nums text-[#111111] focus:border-[#18181B] focus:outline-none"
               />
             </div>
           </div>
 
           <div>
-            <label htmlFor="plan-location" className="block text-xs font-medium text-zinc-600">
-              Lieu <span className="font-normal text-zinc-400">(facultatif)</span>
+            <label htmlFor="plan-location" className="block text-[12px] text-[#666666]">
+              Lieu
             </label>
             <input
               id="plan-location"
               type="text"
               value={location}
               onChange={(e) => setLocation(e.target.value)}
-              placeholder="Ex. Bibliothèque, Bureau"
-              className="mt-1.5 w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-400 focus:outline-none"
+              placeholder="Bibliothèque, Bureau…"
+              className="mt-1 w-full rounded-md border border-[#EAEAEA] bg-white px-3 py-2 text-[13px] text-[#111111] placeholder:text-[#999999] focus:border-[#18181B] focus:outline-none"
             />
           </div>
 
-          <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-zinc-100 bg-zinc-50/70 px-3 py-2.5 text-xs text-zinc-700">
+          <label className="flex cursor-pointer items-center gap-2 text-[12px] text-[#666666]">
             <input
               type="checkbox"
               checked={createLinkedTask}
               onChange={(e) => setCreateLinkedTask(e.target.checked)}
-              className="mt-0.5 h-4 w-4 rounded border-zinc-300 accent-zinc-900"
+              className="h-3.5 w-3.5 rounded border-[#EAEAEA] accent-[#18181B]"
             />
-            <span>
-              Créer aussi une tâche liée dans la To-do (permet de suivre et cocher le lien depuis
-              l&apos;agenda).
-            </span>
+            Créer la tâche liée
           </label>
 
-          {error && (
-            <p className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs text-rose-700">
-              {error}
-            </p>
-          )}
+          {error && <p className="text-[12px] text-[#B91C1C]">{error}</p>}
 
-          <div className="flex items-center justify-end gap-2 border-t border-zinc-100 pt-4">
+          <div className="flex items-center justify-end gap-2 border-t border-[#F0F0F0] pt-4">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-zinc-200 px-4 py-2 text-sm text-zinc-700 hover:bg-zinc-50"
+              className="rounded-md border border-[#EAEAEA] px-3.5 py-1.5 text-[13px] text-[#666666] transition-colors duration-150 hover:text-[#111111]"
             >
               Annuler
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-xl bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 disabled:opacity-50"
+              className="rounded-md bg-[#18181B] px-3.5 py-1.5 text-[13px] font-medium text-white transition-colors duration-150 hover:bg-[#111111] disabled:opacity-50"
             >
-              {submitting ? "Planification…" : "Créer le créneau"}
+              {submitting ? "Enregistrement…" : "Planifier"}
             </button>
           </div>
         </form>
